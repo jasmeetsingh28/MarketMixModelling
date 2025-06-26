@@ -1,24 +1,40 @@
 import pandas as pd
-from .base_model import BaseModel
+from .machine_learning_mmm import MachineLearningMMM
 from config.schemas import RobynConfig
 
-class RobynModel(BaseModel):
+class RobynModel(MachineLearningMMM):
     """
-    A placeholder for a Robyn-like MMM model.
+    A placeholder for a Robyn-like MMM model, inheriting from MachineLearningMMM.
     """
     def __init__(self, config: RobynConfig):
         super().__init__(config)
 
-    def train(self, data: pd.DataFrame):
+    def _preprocess_data(self, data: pd.DataFrame) -> pd.DataFrame:
         """
-        Train the Robyn-like model.
-        This is a placeholder and doesn't contain real training logic.
+        Placeholder for Robyn-specific data preprocessing.
         """
-        print(f"Training Robyn-like model with config: {self.config.dict()}")
-        print("Input data shape:", data.shape)
-        # In a real implementation, you would call Robyn's training functions.
-        self.model = "mock_robyn_model"
-        print("Robyn-like model trained.")
+        print("Preprocessing data for Robyn model...")
+        # In a real implementation, this would involve adstock transformations etc.
+        return data
+
+    def _tune_hyperparameters(self, data: pd.DataFrame) -> dict:
+        """
+        Placeholder for Robyn's hyperparameter tuning.
+        """
+        print(f"Tuning hyperparameters for Robyn model with config: {self.config.dict()}")
+        # In a real implementation, you would use a library like Nevergrad
+        # to find the best alpha and gamma for the Ridge regression.
+        best_params = self.config.hyperparameters.dict()
+        return best_params
+
+    def _train_final_model(self, data: pd.DataFrame, hyperparams: dict):
+        """
+        Placeholder for training the final Robyn model.
+        """
+        print(f"Training final Robyn model with best params: {hyperparams}")
+        # In a real implementation, you'd train a Ridge model with these hyperparams.
+        self.model = "mock_robyn_ridge_model"
+        print("Final Robyn model trained.")
 
     def predict(self, data: pd.DataFrame) -> pd.DataFrame:
         """

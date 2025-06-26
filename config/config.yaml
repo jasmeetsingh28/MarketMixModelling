@@ -27,4 +27,4 @@ models:
 pipeline:
   # The model to use for the current run
   # Can be 'robyn' or 'meridian'
-  selected_model: 'robyn' 
+  selected_model: 'meridian' 
