@@ -1,0 +1,30 @@
+# Configuration for the MMM pipeline
+
+# Data source configurations
+data_sources:
+  firebase:
+    # In a real scenario, use a path to a service account key file
+    # e.g., credentials_path: "/path/to/your/firebase-credentials.json"
+    credentials_path: "mock/path/to/firebase-credentials.json"
+    database_url: "https://your-project-id.firebaseio.com"
+
+# Model configurations
+models:
+  robyn:
+    # Hyperparameters and settings for the Robyn model
+    hyperparameters:
+      alpha: 0.5
+      gamma: 0.1
+    iterations: 2000
+    trials: 5
+
+  meridian:
+    # Settings for the Meridian model
+    learning_rate: 0.01
+    epochs: 100
+
+# Pipeline settings
+pipeline:
+  # The model to use for the current run
+  # Can be 'robyn' or 'meridian'
+  selected_model: 'robyn' 
