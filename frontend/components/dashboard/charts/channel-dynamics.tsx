@@ -1,0 +1,168 @@
+"use client";
+
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  ResponsiveContainer, 
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  Legend,
+  ReferenceLine
+} from "recharts";
+import { useChannelDynamicsData } from "@/hooks/use-dashboard-data";
+
+export default function ChannelDynamics() {
+  const [selectedChannel, setSelectedChannel] = useState("facebook");
+  const [selectedMetric, setSelectedMetric] = useState("cpa");
+  const { data, isLoading } = useChannelDynamicsData(selectedChannel);
+
+  const channels = [
+    { value: "facebook", label: "Facebook" },
+    { value: "google", label: "Google Ads" },
+    { value: "instagram", label: "Instagram" },
+    { value: "linkedin", label: "LinkedIn" },
+    { value: "twitter", label: "Twitter" },
+  ];
+
+  const metrics = [
+    { value: "cpa", label: "CPA" },
+    { value: "cpl", label: "CPL" },
+    { value: "cpc", label: "CPC" },
+    { value: "ctr", label: "CTR" },
+  ];
+
+  const metricConfig = {
+    cpa: { 
+      color: "hsl(var(--chart-1))", 
+      formatter: (value: number) => `$${value.toFixed(2)}`,
+      threshold: 15
+    },
+    cpl: { 
+      color: "hsl(var(--chart-2))", 
+      formatter: (value: number) => `$${value.toFixed(2)}`,
+      threshold: 5
+    },
+    cpc: { 
+      color: "hsl(var(--chart-3))", 
+      formatter: (value: number) => `$${value.toFixed(2)}`,
+      threshold: 0.5
+    },
+    ctr: { 
+      color: "hsl(var(--chart-4))", 
+      formatter: (value: number) => `${(value * 100).toFixed(2)}%`,
+      threshold: 0.02
+    },
+  };
+
+  const customTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const config = metricConfig[selectedMetric as keyof typeof metricConfig];
+      return (
+        <div className="bg-popover border border-border p-3 rounded-md shadow-md">
+          <p className="font-medium text-sm">{label}</p>
+          <p className="text-sm mt-1" style={{ color: config.color }}>
+            {selectedMetric.toUpperCase()}: {config.formatter(payload[0].value)}
+          </p>
+          <p className="text-sm">Spend: ${payload[0].payload.spend.toLocaleString()}</p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+          <CardTitle className="text-base font-semibold">Response Curve</CardTitle>
+          <div className="flex items-center space-x-2 mt-2 sm:mt-0">
+            <Select value={selectedChannel} onValueChange={setSelectedChannel}>
+              <SelectTrigger className="w-[130px]">
+                <SelectValue placeholder="Select channel" />
+              </SelectTrigger>
+              <SelectContent>
+                {channels.map((channel) => (
+                  <SelectItem key={channel.value} value={channel.value}>
+                    {channel.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedMetric} onValueChange={setSelectedMetric}>
+              <SelectTrigger className="w-[100px]">
+                <SelectValue placeholder="Select metric" />
+              </SelectTrigger>
+              <SelectContent>
+                {metrics.map((metric) => (
+                  <SelectItem key={metric.value} value={metric.value}>
+                    {metric.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="h-[250px] w-full">
+          {isLoading ? (
+            <div className="h-full w-full flex items-center justify-center">
+              <p className="text-muted-foreground">Loading data...</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={data}
+                margin={{ top: 5, right: 20, left: 5, bottom: 5 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis 
+                  dataKey="date" 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={12}
+                  tickLine={false}
+                />
+                <YAxis 
+                  stroke="hsl(var(--muted-foreground))" 
+                  fontSize={12}
+                  tickLine={false}
+                  tickFormatter={(value) => 
+                    selectedMetric === "ctr"
+                      ? `${(value * 100).toFixed(1)}%`
+                      : `$${value}`
+                  }
+                />
+                <Tooltip content={customTooltip} />
+                <ReferenceLine 
+                  y={metricConfig[selectedMetric as keyof typeof metricConfig].threshold} 
+                  stroke="hsl(var(--muted-foreground))"
+                  strokeDasharray="3 3"
+                  label={{
+                    value: "Target",
+                    position: "insideBottomRight",
+                    fill: "hsl(var(--muted-foreground))",
+                    fontSize: 10
+                  }}
+                />
+                {/* <Line 
+                  type="monotone" 
+                  dataKey={selectedMetric} 
+                  name={selectedMetric.toUpperCase()}
+                  stroke={metricConfig[selectedMetric as keyof typeof metricConfig].color}
+                  strokeWidth={2}
+                  dot={{ r: 2 }}
+                  activeDot={{ r: 4 }}
+                /> */}
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

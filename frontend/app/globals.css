@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 245, 245, 240; /* subtle off-white */
+  --background-end-rgb: 255, 255, 255;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --foreground-rgb: 255, 255, 255;
+    --background-start-rgb: 0, 0, 0;
+    --background-end-rgb: 0, 0, 0;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 45 33% 96%; /* off-white background */
+    --foreground: 160 20% 15%; /* very dark green for text */
+
+    --card: 45 33% 96%;
+    --card-foreground: 160 20% 15%;
+
+    --popover: 45 33% 96%;
+    --popover-foreground: 160 20% 15%;
+
+    --primary: 165 64% 38%; /* dark teal green */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 160 36% 90%;
+    --secondary-foreground: 160 20% 15%;
+
+    --muted: 160 36% 90%;
+    --muted-foreground: 160 20% 40%;
+
+    --accent: 160 36% 90%;
+    --accent-foreground: 160 20% 15%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 155 20% 85%;
+    --input: 155 20% 85%;
+    --ring: 165 64% 38%; /* match primary */
+
+    --chart-1: 170 70% 35%;   /* deep teal */
+    --chart-2: 170 65% 50%;   /* teal */
+    --chart-3: 290 70% 50%;   /* magenta-purple */
+    --chart-4: 290 60% 65%;   /* lighter purple */
+    --chart-5: 210 20% 40%;   /* steel blue neutral */
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* DARK MODE: UNCHANGED */
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+
+    --chart-1: 170 70% 35%;
+    --chart-2: 170 65% 50%;
+    --chart-3: 290 70% 50%;
+    --chart-4: 290 60% 65%;
+    --chart-5: 210 20% 40%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
