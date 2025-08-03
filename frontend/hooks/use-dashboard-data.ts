@@ -57,11 +57,8 @@ export function useConversionTrendData() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        console.log('Fetching conversion trend data...');
         const response = await fetch('http://localhost:5001/api/analytics/conversion-trend');
         const result = await response.json();
-        console.log('Conversion trend data received:', result?.length, 'items');
-        console.log('First item:', result?.[0]);
         setData(result);
       } catch (error) {
         console.error('Failed to fetch conversion trend data:', error);

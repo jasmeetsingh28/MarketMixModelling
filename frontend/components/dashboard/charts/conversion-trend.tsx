@@ -17,25 +17,9 @@ import { useConversionTrendData } from "@/hooks/use-dashboard-data";
 
 export default function ConversionTrend() {
   const [activeTab, setActiveTab] = useState("conversions");
-  const { data: apiData, isLoading } = useConversionTrendData();
+  const { data, isLoading } = useConversionTrendData();
   
-  // Test with hardcoded data to isolate the issue
-  const testData = [
-    { date: "2022-01-02", conversions: 391602, conversionRate: 4.07, revenue: 1592774.9 },
-    { date: "2022-01-09", conversions: 510066, conversionRate: 3.41, revenue: 1739102.77 },
-    { date: "2022-01-16", conversions: 529097, conversionRate: 3.71, revenue: 1963776.05 },
-  ];
-  
-  // Use test data for now to debug
-  const data = testData;
-  
-  // Debug logging
-  console.log("ConversionTrend Debug:", { 
-    isLoading, 
-    dataLength: data?.length, 
-    firstItem: data?.[0],
-    activeTab 
-  });
+
 
   const customTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -74,7 +58,7 @@ export default function ConversionTrend() {
       </CardHeader>
       <CardContent>
         <div className="h-[250px] w-full">
-          {false ? (
+          {isLoading ? (
             <div className="h-full w-full flex items-center justify-center">
               <p className="text-muted-foreground">Loading data...</p>
             </div>
