@@ -86,22 +86,24 @@ export default function AdstockVisualization() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Decay Rate</p>
-                  <p className="text-lg font-medium">{parameters.decayRate.toFixed(2)}</p>
+            {parameters && (
+              <div className="flex flex-col md:flex-row md:items-center justify-between">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Decay Rate</p>
+                    <p className="text-lg font-medium">{parameters.decayRate.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Max Effect</p>
+                    <p className="text-lg font-medium">{parameters.maxEffect.toFixed(2)}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Max Effect</p>
-                  <p className="text-lg font-medium">{parameters.maxEffect.toFixed(2)}</p>
+                <div className="mt-4 md:mt-0">
+                  <p className="text-sm text-muted-foreground">Half-Life (Days)</p>
+                  <p className="text-lg font-medium">{parameters.halfLife} days</p>
                 </div>
               </div>
-              <div className="mt-4 md:mt-0">
-                <p className="text-sm text-muted-foreground">Half-Life (Days)</p>
-                <p className="text-lg font-medium">{parameters.halfLife} days</p>
-              </div>
-            </div>
+            )}
             
             <Separator />
             

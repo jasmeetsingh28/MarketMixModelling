@@ -1,19 +1,46 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useMockData } from "@/lib/mock-data";
 
 // Main summary data hook
 export function useDashboardData() {
-  const { summaryData } = useMockData();
+  const [summaryData, setSummaryData] = useState({
+    totalSpend: 0,
+    totalImpressions: 0,
+    totalConversions: 0,
+    averageROI: 0,
+    spendChange: 0,
+    impressionsChange: 0,
+    conversionsChange: 0,
+    roiChange: 0
+  });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/analytics/summary');
+        const data = await response.json();
+        setSummaryData(data);
+      } catch (error) {
+        console.error('Failed to fetch summary data:', error);
+        // Fallback to mock data on error
+        setSummaryData({
+          totalSpend: 125000,
+          totalImpressions: 5200000,
+          totalConversions: 8420,
+          averageROI: 2.4,
+          spendChange: 12.5,
+          impressionsChange: 8.2,
+          conversionsChange: 15.3,
+          roiChange: 5.1
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, []);
 
   return {
@@ -24,136 +51,252 @@ export function useDashboardData() {
 
 // Conversion trend data hook
 export function useConversionTrendData() {
-  const { conversionTrendData } = useMockData();
+  const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/analytics/conversion-trend');
+        const result = await response.json();
+        setData(result);
+      } catch (error) {
+        console.error('Failed to fetch conversion trend data:', error);
+        // Fallback to mock data
+        setData(Array.from({ length: 30 }, (_, i) => {
+          const date = new Date();
+          date.setDate(date.getDate() - (29 - i));
+          return {
+            date: date.toISOString().split('T')[0],
+            conversions: Math.floor(Math.random() * 200) + 150,
+            conversionRate: Math.random() * 0.05 + 0.02,
+            revenue: Math.random() * 5000 + 2000,
+          };
+        }));
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, []);
 
   return {
-    data: conversionTrendData,
+    data,
     isLoading,
   };
 }
 
 // Spend per channel data hook
 export function useSpendPerChannelData() {
-  const { spendPerChannelData } = useMockData();
+  const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/analytics/spend-per-channel');
+        const result = await response.json();
+        setData(result);
+      } catch (error) {
+        console.error('Failed to fetch spend per channel data:', error);
+        setData([
+          { channel: 'Facebook', spend: 35000, percentage: 28, revenue: 84000 },
+          { channel: 'Google Search', spend: 40000, percentage: 32, revenue: 96000 },
+          { channel: 'Instagram', spend: 25000, percentage: 20, revenue: 60000 },
+          { channel: 'LinkedIn', spend: 15000, percentage: 12, revenue: 36000 },
+          { channel: 'Twitter', spend: 10000, percentage: 8, revenue: 24000 },
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, []);
 
   return {
-    data: spendPerChannelData,
+    data,
     isLoading,
   };
 }
 
 // Efficiency metrics data hook
 export function useEfficiencyMetricsData() {
-  const { efficiencyMetricsData } = useMockData();
+  const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/analytics/efficiency-metrics');
+        const result = await response.json();
+        setData(result);
+      } catch (error) {
+        console.error('Failed to fetch efficiency metrics data:', error);
+        setData([
+          { channel: 'Facebook', cpc: 1.25, ctr: 0.034, conversionRate: 0.028, roi: 2.4 },
+          { channel: 'Google Search', cpc: 1.80, ctr: 0.045, conversionRate: 0.035, roi: 2.4 },
+          { channel: 'Instagram', cpc: 1.15, ctr: 0.029, conversionRate: 0.025, roi: 2.4 },
+          { channel: 'LinkedIn', cpc: 2.50, ctr: 0.021, conversionRate: 0.018, roi: 2.4 },
+          { channel: 'Twitter', cpc: 0.95, ctr: 0.025, conversionRate: 0.022, roi: 2.4 },
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, []);
 
   return {
-    data: efficiencyMetricsData,
+    data,
     isLoading,
   };
 }
 
 // ROI by channel data hook
 export function useROIByChannelData() {
-  const { roiByChannelData } = useMockData();
+  const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/analytics/roi-by-channel');
+        const result = await response.json();
+        setData(result);
+      } catch (error) {
+        console.error('Failed to fetch ROI by channel data:', error);
+        setData([
+          { channel: 'Facebook', roi: 2.4, spend: 35000, revenue: 84000 },
+          { channel: 'Google Search', roi: 2.4, spend: 40000, revenue: 96000 },
+          { channel: 'Instagram', roi: 2.4, spend: 25000, revenue: 60000 },
+          { channel: 'LinkedIn', roi: 2.4, spend: 15000, revenue: 36000 },
+          { channel: 'Twitter', roi: 2.4, spend: 10000, revenue: 24000 },
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, []);
 
   return {
-    data: roiByChannelData,
+    data,
     isLoading,
   };
 }
 
 // Spend contribution data hook
 export function useSpendContributionData() {
-  const { spendContributionData } = useMockData();
+  const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/analytics/spend-contribution');
+        const result = await response.json();
+        setData(result);
+      } catch (error) {
+        console.error('Failed to fetch spend contribution data:', error);
+        setData([
+          { channel: 'Facebook', spend: 35000, percentage: 28, revenue: 84000, conversions: 2800, conversionShare: 25, spendShare: 28 },
+          { channel: 'Google Search', spend: 40000, percentage: 32, revenue: 96000, conversions: 3500, conversionShare: 32, spendShare: 32 },
+          { channel: 'Instagram', spend: 25000, percentage: 20, revenue: 60000, conversions: 2200, conversionShare: 20, spendShare: 20 },
+          { channel: 'LinkedIn', spend: 15000, percentage: 12, revenue: 36000, conversions: 1300, conversionShare: 12, spendShare: 12 },
+          { channel: 'Twitter', spend: 10000, percentage: 8, revenue: 24000, conversions: 1200, conversionShare: 11, spendShare: 8 },
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, []);
 
   return {
-    data: spendContributionData,
+    data,
     isLoading,
   };
 }
 
 // Channel dynamics data hook
 export function useChannelDynamicsData(channel: string) {
-  const { channelDynamicsData } = useMockData();
+  const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch(`http://localhost:5001/api/analytics/channel-dynamics/${channel}`);
+        const result = await response.json();
+        setData(result);
+      } catch (error) {
+        console.error('Failed to fetch channel dynamics data:', error);
+        setData(Array.from({ length: 30 }, (_, i) => {
+          const date = new Date();
+          date.setDate(date.getDate() - (29 - i));
+          return {
+            date: date.toISOString().split('T')[0],
+            spend: Math.random() * 2000 + 1000,
+            impressions: Math.random() * 100000 + 50000,
+            clicks: Math.random() * 3000 + 1500,
+            conversions: Math.random() * 200 + 100,
+            cpa: Math.random() * 20 + 5,
+            cpl: Math.random() * 8 + 2,
+            cpc: Math.random() * 2 + 0.5,
+            ctr: Math.random() * 0.05 + 0.01,
+          };
+        }));
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, [channel]);
 
   return {
-    data: (channelDynamicsData as any)[channel] || channelDynamicsData.facebook,
+    data,
     isLoading,
   };
 }
 
 // Adstock data hook
 export function useAdstockData(channel: string) {
-  const { adstockData } = useMockData();
+  const [data, setData] = useState([]);
+  const [parameters, setParameters] = useState({ decay: 0.7, saturation: 0.8, efficiency: 2.4 });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
+    const fetchData = async () => {
+      try {
+        const response = await fetch(`http://localhost:5001/api/analytics/adstock/${channel}`);
+        const result = await response.json();
+        setData(result.curve);
+        setParameters(result.parameters);
+      } catch (error) {
+        console.error('Failed to fetch adstock data:', error);
+        // Fallback to generated curve
+        const curve = Array.from({ length: 100 }, (_, i) => ({
+          x: i,
+          y: Math.max(0, 1 - Math.exp(-i * 0.05)) * Math.exp(-i * 0.01),
+        }));
+        setData(curve);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    fetchData();
   }, [channel]);
 
-  const channelData = (adstockData as any)[channel] || adstockData.facebook;
-
   return {
-    data: channelData.curve,
-    parameters: channelData.parameters,
+    data,
+    parameters,
     isLoading,
   };
 }

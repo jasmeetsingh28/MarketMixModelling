@@ -11,7 +11,6 @@ import { HelpCircleIcon, RefreshCwIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { runOptimization } from "@/lib/api/optimization";
 
 export default function OptimizerInputs() {
   const [isLoading, setIsLoading] = useState(false);
@@ -88,11 +87,26 @@ export default function OptimizerInputs() {
     setIsLoading(true);
     
     try {
-      await runOptimization({
-        budget,
-        timeHorizon: parseInt(timeHorizon),
-        channelConstraints,
+      const response = await fetch('http://localhost:5001/api/optimization/run', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          budget,
+          timeHorizon: parseInt(timeHorizon),
+          channelConstraints,
+        }),
       });
+
+      if (!response.ok) {
+        throw new Error('Failed to run optimization');
+      }
+
+      const result = await response.json();
+      
+      // Trigger optimization complete event
+      window.dispatchEvent(new CustomEvent('optimization-complete', { detail: result }));
       
       toast({
         title: "Optimization Complete",

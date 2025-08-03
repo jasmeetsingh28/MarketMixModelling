@@ -10,7 +10,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { fetchDashboardData } from "@/lib/api/analytics";
 import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardHeader() {
@@ -72,12 +71,17 @@ export default function DashboardHeader() {
     setIsLoading(true);
     
     try {
-      // Simulate API call
-      await fetchDashboardData({
-        dateFrom: date?.from,
-        dateTo: date?.to,
-        channels: selectedChannels.includes("all") ? [] : selectedChannels,
-      });
+      // Trigger dashboard refresh event
+      window.dispatchEvent(new CustomEvent('dashboard-data-updated', { 
+        detail: {
+          dateFrom: date?.from,
+          dateTo: date?.to,
+          channels: selectedChannels.includes("all") ? [] : selectedChannels,
+        }
+      }));
+      
+      // Simulate loading time
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       toast({
         title: "Dashboard updated",
