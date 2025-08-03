@@ -184,14 +184,58 @@ async def run_optimization(request: OptimizationRequest, dp: DataProcessor = Dep
     ratio = request.budget / total_current if total_current else 0
     optimized_spend = {k: v * ratio for k, v in base_optimization.items()}
 
+    # Calculate expected metrics
+    expected_conversions = request.budget * 0.02
+    expected_cpa = request.budget / expected_conversions if expected_conversions > 0 else 0
+    
+    # Create channel comparison data for charts
+    current_spend = {k: v * 0.8 for k, v in optimized_spend.items()}  # Mock current spend
+    channel_comparison = []
+    for channel in optimized_spend.keys():
+        channel_comparison.append({
+            'channel': channel,
+            'current': int(current_spend[channel]),
+            'optimized': int(optimized_spend[channel])
+        })
+    
+    # Create allocation data for pie charts
+    total_optimized = sum(optimized_spend.values())
+    total_current = sum(current_spend.values())
+    
+    current_allocation = []
+    optimized_allocation = []
+    
+    for channel, spend in optimized_spend.items():
+        current_allocation.append({
+            'name': channel,
+            'value': (current_spend[channel] / total_current * 100) if total_current > 0 else 0,
+            'rawValue': f"${int(current_spend[channel]):,}"
+        })
+        optimized_allocation.append({
+            'name': channel,
+            'value': (spend / total_optimized * 100) if total_optimized > 0 else 0,
+            'rawValue': f"${int(spend):,}"
+        })
+
     return {
         'optimizedSpend': optimized_spend,
         'performanceMetrics': {
             'expectedROI': 2.5,
-            'expectedConversions': request.budget * 0.02,
-            'expectedImpressions': request.budget * 50,
+            'expectedConversions': int(expected_conversions),
+            'expectedImpressions': int(request.budget * 50),
             'incrementalSales': request.budget * 2.0
         },
+        'metrics': {
+            'expectedConversions': int(expected_conversions),
+            'expectedROI': 2.5,
+            'expectedCPA': round(expected_cpa, 2),
+            'optimizedBudget': int(request.budget),
+            'expectedRevenue': int(request.budget * 2.5),
+            'budgetUtilization': 100.0
+        },
+        'channelComparison': channel_comparison,
+        'currentAllocation': current_allocation,
+        'optimizedAllocation': optimized_allocation,
         'totalBudget': request.budget,
         'timeHorizon': request.timeHorizon
     }
