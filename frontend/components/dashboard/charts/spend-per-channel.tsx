@@ -20,7 +20,7 @@ export default function SpendPerChannel() {
     if (active && payload && payload.length) {
       let total = 0;
       payload.forEach((entry: any) => {
-        total += entry.value;
+        total += (entry.value || 0);
       });
       
       return (
@@ -29,7 +29,7 @@ export default function SpendPerChannel() {
           <div className="mt-1">
             {payload.map((entry: any, index: number) => (
               <p key={`item-${index}`} className="text-sm" style={{ color: entry.color }}>
-                {entry.name}: ${entry.value.toLocaleString()}
+                {entry.name}: ${(entry.value || 0).toLocaleString()}
               </p>
             ))}
             <div className="h-px bg-border my-1"></div>
@@ -85,7 +85,7 @@ export default function SpendPerChannel() {
                 <Area 
                   type="monotone" 
                   dataKey="google" 
-                  name="Google Ads" 
+                  name="Google Search" 
                   stackId="1"
                   stroke="hsl(var(--chart-2))" 
                   fill="hsl(var(--chart-2))" 
@@ -98,21 +98,39 @@ export default function SpendPerChannel() {
                   stroke="hsl(var(--chart-3))" 
                   fill="hsl(var(--chart-3))" 
                 />
-                {/* <Area 
+                <Area 
                   type="monotone" 
-                  dataKey="linkedin" 
-                  name="LinkedIn" 
+                  dataKey="youtube" 
+                  name="YouTube" 
                   stackId="1"
                   stroke="hsl(var(--chart-4))" 
                   fill="hsl(var(--chart-4))" 
-                /> */}
+                />
                 <Area 
                   type="monotone" 
-                  dataKey="twitter" 
-                  name="Twitter" 
+                  dataKey="tv" 
+                  name="TV" 
                   stackId="1"
                   stroke="hsl(var(--chart-5))" 
                   fill="hsl(var(--chart-5))" 
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="ooh" 
+                  name="OOH" 
+                  stackId="1"
+                  stroke="hsl(var(--chart-1))" 
+                  fill="hsl(var(--chart-1))" 
+                  fillOpacity={0.6}
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="papermedia" 
+                  name="Paper Media" 
+                  stackId="1"
+                  stroke="hsl(var(--chart-2))" 
+                  fill="hsl(var(--chart-2))" 
+                  fillOpacity={0.6}
                 />
               </AreaChart>
             </ResponsiveContainer>

@@ -38,7 +38,7 @@ export default function SpendContribution() {
         dominantBaseline="central"
         fontSize={12}
       >
-        {`${(percent * 100).toFixed(0)}%`}
+        {`${((percent || 0) * 100).toFixed(0)}%`}
       </text>
     );
   };
@@ -48,7 +48,7 @@ export default function SpendContribution() {
       return (
         <div className="bg-popover border border-border p-3 rounded-md shadow-md">
           <p className="font-medium text-sm">{payload[0].name}</p>
-          <p className="text-sm mt-1">Spend: ${payload[0].value.toLocaleString()}</p>
+          <p className="text-sm mt-1">Spend: ${(payload[0].value || 0).toLocaleString()}</p>
           <p className="text-sm">Share: {payload[0].payload.percentage}%</p>
         </div>
       );
@@ -130,7 +130,7 @@ export default function SpendContribution() {
                               : "text-muted-foreground"
                           }
                         >
-                          {row.efficiency.toFixed(2)}
+                          {(row.efficiency || 0).toFixed(2)}
                         </span>
                       </TableCell> */}
                       {/* <TableCell className="font-medium">-</TableCell>

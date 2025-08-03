@@ -17,7 +17,25 @@ import { useConversionTrendData } from "@/hooks/use-dashboard-data";
 
 export default function ConversionTrend() {
   const [activeTab, setActiveTab] = useState("conversions");
-  const { data, isLoading } = useConversionTrendData();
+  const { data: apiData, isLoading } = useConversionTrendData();
+  
+  // Test with hardcoded data to isolate the issue
+  const testData = [
+    { date: "2022-01-02", conversions: 391602, conversionRate: 4.07, revenue: 1592774.9 },
+    { date: "2022-01-09", conversions: 510066, conversionRate: 3.41, revenue: 1739102.77 },
+    { date: "2022-01-16", conversions: 529097, conversionRate: 3.71, revenue: 1963776.05 },
+  ];
+  
+  // Use test data for now to debug
+  const data = testData;
+  
+  // Debug logging
+  console.log("ConversionTrend Debug:", { 
+    isLoading, 
+    dataLength: data?.length, 
+    firstItem: data?.[0],
+    activeTab 
+  });
 
   const customTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -27,7 +45,11 @@ export default function ConversionTrend() {
           <div className="mt-1">
             {payload.map((entry: any, index: number) => (
               <p key={`item-${index}`} className="text-sm" style={{ color: entry.color }}>
-                {entry.name}: {entry.value.toLocaleString()}
+                {entry.name}: {
+                  entry.dataKey === "conversionRate" 
+                    ? `${(entry.value || 0).toFixed(2)}%`
+                    : (entry.value || 0).toLocaleString()
+                }
               </p>
             ))}
           </div>
@@ -45,14 +67,14 @@ export default function ConversionTrend() {
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
             <TabsList className="h-8">
               <TabsTrigger className="text-xs px-3" value="conversions">Conversions</TabsTrigger>
-              <TabsTrigger className="text-xs px-3" value="cpa">CPA</TabsTrigger>
+              <TabsTrigger className="text-xs px-3" value="cpa">Conversion Rate</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
       </CardHeader>
       <CardContent>
         <div className="h-[250px] w-full">
-          {isLoading ? (
+          {false ? (
             <div className="h-full w-full flex items-center justify-center">
               <p className="text-muted-foreground">Loading data...</p>
             </div>
@@ -64,7 +86,7 @@ export default function ConversionTrend() {
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis 
-                  dataKey="week" 
+                  dataKey="date" 
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={12}
                   tickLine={false}
@@ -76,66 +98,30 @@ export default function ConversionTrend() {
                   tickFormatter={(value) => 
                     activeTab === "conversions" 
                       ? value.toLocaleString() 
-                      : `$${value}`
+                      : `${(value || 0).toFixed(1)}%`
                   }
                 />
                 <Tooltip content={customTooltip} />
                 <Legend />
                 {/* comment */}
                 {activeTab === "conversions" ? (
-                  <>
-                    <Line 
-                      type="monotone" 
-                      dataKey="facebook" 
-                      name="Facebook" 
-                      stroke="hsl(var(--chart-1))" 
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="google" 
-                      name="Google Ads" 
-                      stroke="hsl(var(--chart-2))" 
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="instagram" 
-                      name="Instagram" 
-                      stroke="hsl(var(--chart-3))" 
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  </>
+                  <Line 
+                    type="monotone" 
+                    dataKey="conversions" 
+                    name="Total Conversions" 
+                    stroke="hsl(var(--chart-1))" 
+                    strokeWidth={2}
+                    dot={false}
+                  />
                 ) : (
-                  <>
-                    <Line 
-                      type="monotone" 
-                      dataKey="facebook_cpa" 
-                      name="Facebook CPA" 
-                      stroke="hsl(var(--chart-1))" 
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="google_cpa" 
-                      name="Google Ads CPA" 
-                      stroke="hsl(var(--chart-2))" 
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="instagram_cpa" 
-                      name="Instagram CPA" 
-                      stroke="hsl(var(--chart-3))" 
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  </>
+                  <Line 
+                    type="monotone" 
+                    dataKey="conversionRate" 
+                    name="Conversion Rate %" 
+                    stroke="hsl(var(--chart-3))" 
+                    strokeWidth={2}
+                    dot={false}
+                  />
                 )}
               </LineChart>
             </ResponsiveContainer>

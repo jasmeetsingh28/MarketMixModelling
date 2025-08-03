@@ -23,10 +23,12 @@ export default function AdstockVisualization() {
 
   const channels = [
     { value: "facebook", label: "Facebook" },
-    { value: "google", label: "Google Ads" },
+    { value: "google", label: "Google Search" },
     { value: "instagram", label: "Instagram" },
-    { value: "linkedin", label: "LinkedIn" },
-    { value: "twitter", label: "Twitter" },
+    { value: "youtube", label: "YouTube" },
+    { value: "tv", label: "TV" },
+    { value: "ooh", label: "OOH" },
+    { value: "paper", label: "Paper Media" },
   ];
 
   const customTooltip = ({ active, payload, label }: any) => {
@@ -35,7 +37,7 @@ export default function AdstockVisualization() {
         <div className="bg-popover border border-border p-3 rounded-md shadow-md">
           <p className="font-medium text-sm">Day {label}</p>
           <p className="text-sm mt-1" style={{ color: "hsl(var(--chart-1))" }}>
-            Adstock Effect: {payload[0].value.toFixed(2)}
+            Adstock Effect: {(payload[0].value || 0).toFixed(2)}
           </p>
         </div>
       );
@@ -86,21 +88,21 @@ export default function AdstockVisualization() {
           </div>
         ) : (
           <div className="space-y-4">
-            {parameters && (
+            {parameters && parameters.decayRate !== undefined && parameters.maxEffect !== undefined && (
               <div className="flex flex-col md:flex-row md:items-center justify-between">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Decay Rate</p>
-                    <p className="text-lg font-medium">{parameters.decayRate.toFixed(2)}</p>
+                    <p className="text-lg font-medium">{(parameters.decayRate || 0).toFixed(2)}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Max Effect</p>
-                    <p className="text-lg font-medium">{parameters.maxEffect.toFixed(2)}</p>
+                    <p className="text-lg font-medium">{(parameters.maxEffect || 0).toFixed(2)}</p>
                   </div>
                 </div>
                 <div className="mt-4 md:mt-0">
                   <p className="text-sm text-muted-foreground">Half-Life (Days)</p>
-                  <p className="text-lg font-medium">{parameters.halfLife} days</p>
+                  <p className="text-lg font-medium">{parameters.halfLife || 0} days</p>
                 </div>
               </div>
             )}

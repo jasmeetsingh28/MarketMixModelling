@@ -48,8 +48,8 @@ export default function EfficiencyMetrics() {
   };
 
   const formatValue = (metric: string, value: number) => {
-    if (metric === "roas") return `${value.toFixed(1)}x`;
-    return `$${value.toFixed(2)}`;
+    if (metric === "roas") return `${(value || 0).toFixed(1)}x`;
+    return `$${(value || 0).toFixed(2)}`;
   };
 
   return (

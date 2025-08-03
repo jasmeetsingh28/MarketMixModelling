@@ -23,10 +23,12 @@ export default function ChannelDynamics() {
 
   const channels = [
     { value: "facebook", label: "Facebook" },
-    { value: "google", label: "Google Ads" },
+    { value: "google", label: "Google Search" },
     { value: "instagram", label: "Instagram" },
-    { value: "linkedin", label: "LinkedIn" },
-    { value: "twitter", label: "Twitter" },
+    { value: "youtube", label: "YouTube" },
+    { value: "tv", label: "TV" },
+    { value: "ooh", label: "OOH" },
+    { value: "paper", label: "Paper Media" },
   ];
 
   const metrics = [
@@ -39,22 +41,22 @@ export default function ChannelDynamics() {
   const metricConfig = {
     cpa: { 
       color: "hsl(var(--chart-1))", 
-      formatter: (value: number) => `$${value.toFixed(2)}`,
+      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
       threshold: 15
     },
     cpl: { 
       color: "hsl(var(--chart-2))", 
-      formatter: (value: number) => `$${value.toFixed(2)}`,
+      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
       threshold: 5
     },
     cpc: { 
       color: "hsl(var(--chart-3))", 
-      formatter: (value: number) => `$${value.toFixed(2)}`,
+      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
       threshold: 0.5
     },
     ctr: { 
       color: "hsl(var(--chart-4))", 
-      formatter: (value: number) => `${(value * 100).toFixed(2)}%`,
+      formatter: (value: number) => `${((value || 0) * 100).toFixed(2)}%`,
       threshold: 0.02
     },
   };
@@ -133,8 +135,8 @@ export default function ChannelDynamics() {
                   tickLine={false}
                   tickFormatter={(value) => 
                     selectedMetric === "ctr"
-                      ? `${(value * 100).toFixed(1)}%`
-                      : `$${value}`
+                      ? `${((value || 0) * 100).toFixed(1)}%`
+                      : `$${value || 0}`
                   }
                 />
                 <Tooltip content={customTooltip} />
@@ -149,7 +151,7 @@ export default function ChannelDynamics() {
                     fontSize: 10
                   }}
                 />
-                {/* <Line 
+                <Line 
                   type="monotone" 
                   dataKey={selectedMetric} 
                   name={selectedMetric.toUpperCase()}
@@ -157,7 +159,7 @@ export default function ChannelDynamics() {
                   strokeWidth={2}
                   dot={{ r: 2 }}
                   activeDot={{ r: 4 }}
-                /> */}
+                />
               </LineChart>
             </ResponsiveContainer>
           )}

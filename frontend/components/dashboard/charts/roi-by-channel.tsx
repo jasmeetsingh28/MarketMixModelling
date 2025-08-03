@@ -21,7 +21,7 @@ export default function ROIByChannel() {
       return (
         <div className="bg-popover border border-border p-3 rounded-md shadow-md">
           <p className="font-medium text-sm">{label}</p>
-          <p className="text-sm mt-1">ROI: {payload[0].value.toFixed(1)}x</p>
+          <p className="text-sm mt-1">ROI: {(payload[0].value || 0).toFixed(1)}x</p>
         </div>
       );
     }
@@ -52,8 +52,8 @@ export default function ROIByChannel() {
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={12}
                   tickLine={false}
-                  domain={[0, Math.ceil(Math.max(...data.map(d => d.roi)) * 1.1)]}
-                  tickFormatter={(value) => `${value.toFixed(1)}x`}
+                  domain={[0, Math.ceil(Math.max(...(data.length > 0 ? data.map(d => d.roi || 0) : [1])) * 1.1)]}
+                  tickFormatter={(value) => `${(value || 0).toFixed(1)}x`}
                 />
                 <YAxis 
                   type="category"
