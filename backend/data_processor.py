@@ -330,12 +330,12 @@ class DataProcessor:
             adstock_effect = max(0, (1 - np.exp(-i * 0.05)) * np.exp(-i * decay_rate * 0.01))
             curve_data.append({'x': i, 'y': adstock_effect})
         
-        return {
+            return {
             'curve': curve_data,
             'parameters': {
-                'decay': float(decay_rate),
-                'saturation': float(saturation_normalized), 
-                'efficiency': float(efficiency)
+                'decayRate': float(decay_rate),
+                'maxEffect': float(saturation_normalized),
+                'halfLife': int(-np.log(0.5) / decay_rate)
             }
         }
     
