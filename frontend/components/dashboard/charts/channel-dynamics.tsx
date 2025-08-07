@@ -18,7 +18,7 @@ import { useChannelDynamicsData } from "@/hooks/use-dashboard-data";
 
 export default function ChannelDynamics() {
   const [selectedChannel, setSelectedChannel] = useState("facebook");
-  const [selectedMetric, setSelectedMetric] = useState("cpa");
+  const [selectedMetric, setSelectedMetric] = useState("revenue");
   const { data, isLoading } = useChannelDynamicsData(selectedChannel);
 
   const channels = [
@@ -32,45 +32,61 @@ export default function ChannelDynamics() {
   ];
 
   const metrics = [
+    { value: "revenue", label: "Revenue" },
+    { value: "conversions", label: "Conversions" },
+    { value: "roi", label: "ROI" },
     { value: "cpa", label: "CPA" },
-    { value: "cpl", label: "CPL" },
-    { value: "cpc", label: "CPC" },
-    { value: "ctr", label: "CTR" },
+    { value: "efficiency", label: "Efficiency" },
   ];
 
   const metricConfig = {
-    cpa: { 
+    revenue: { 
       color: "hsl(var(--chart-1))", 
-      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
-      threshold: 15
+      formatter: (value: number) => `$${(value || 0).toLocaleString()}`,
+      threshold: 10000
     },
-    cpl: { 
+    conversions: { 
       color: "hsl(var(--chart-2))", 
-      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
-      threshold: 5
+      formatter: (value: number) => `${(value || 0).toLocaleString()}`,
+      threshold: 100
     },
-    cpc: { 
+    roi: { 
       color: "hsl(var(--chart-3))", 
-      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
-      threshold: 0.5
+      formatter: (value: number) => `${(value || 0).toFixed(2)}x`,
+      threshold: 2.0
     },
-    ctr: { 
+    cpa: { 
       color: "hsl(var(--chart-4))", 
-      formatter: (value: number) => `${((value || 0) * 100).toFixed(2)}%`,
-      threshold: 0.02
+      formatter: (value: number) => `$${(value || 0).toFixed(2)}`,
+      threshold: 10
+    },
+    efficiency: { 
+      color: "hsl(var(--chart-5))", 
+      formatter: (value: number) => `${((value || 0) * 100).toFixed(1)}%`,
+      threshold: 0.5
     },
   };
 
   const customTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const config = metricConfig[selectedMetric as keyof typeof metricConfig];
+      const data = payload[0].payload;
       return (
         <div className="bg-popover border border-border p-3 rounded-md shadow-md">
-          <p className="font-medium text-sm">{label}</p>
+          <p className="font-medium text-sm">Spend: ${data.spend.toLocaleString()}</p>
           <p className="text-sm mt-1" style={{ color: config.color }}>
-            {selectedMetric.toUpperCase()}: {config.formatter(payload[0].value)}
+            {selectedMetric.charAt(0).toUpperCase() + selectedMetric.slice(1)}: {config.formatter(payload[0].value)}
           </p>
-          <p className="text-sm">Spend: ${payload[0].payload.spend.toLocaleString()}</p>
+          {selectedMetric === 'revenue' && (
+            <p className="text-sm text-muted-foreground">
+              ROI: {data.roi.toFixed(2)}x | CPA: ${data.cpa.toFixed(2)}
+            </p>
+          )}
+          {selectedMetric === 'conversions' && (
+            <p className="text-sm text-muted-foreground">
+              Revenue: ${data.revenue.toLocaleString()} | Efficiency: {(data.efficiency * 100).toFixed(1)}%
+            </p>
+          )}
         </div>
       );
     }
@@ -120,24 +136,28 @@ export default function ChannelDynamics() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={data}
-                margin={{ top: 5, right: 20, left: 5, bottom: 5 }}
+                margin={{ top: 5, right: 20, left: 80, bottom: 5 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis 
-                  dataKey="date" 
+                  dataKey="spend" 
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={12}
                   tickLine={false}
+                  tickFormatter={(value) => `$${(value || 0).toLocaleString()}`}
                 />
                 <YAxis 
                   stroke="hsl(var(--muted-foreground))" 
                   fontSize={12}
                   tickLine={false}
-                  tickFormatter={(value) => 
-                    selectedMetric === "ctr"
-                      ? `${((value || 0) * 100).toFixed(1)}%`
-                      : `$${value || 0}`
-                  }
+                  tickFormatter={(value) => {
+                    if (selectedMetric === 'revenue') return `$${(value || 0).toLocaleString()}`;
+                    if (selectedMetric === 'conversions') return (value || 0).toLocaleString();
+                    if (selectedMetric === 'roi') return `${(value || 0).toFixed(1)}x`;
+                    if (selectedMetric === 'cpa') return `$${(value || 0).toFixed(0)}`;
+                    if (selectedMetric === 'efficiency') return `${((value || 0) * 100).toFixed(0)}%`;
+                    return value;
+                  }}
                 />
                 <Tooltip content={customTooltip} />
                 <ReferenceLine 
@@ -154,7 +174,7 @@ export default function ChannelDynamics() {
                 <Line 
                   type="monotone" 
                   dataKey={selectedMetric} 
-                  name={selectedMetric.toUpperCase()}
+                  name={selectedMetric.charAt(0).toUpperCase() + selectedMetric.slice(1)}
                   stroke={metricConfig[selectedMetric as keyof typeof metricConfig].color}
                   strokeWidth={2}
                   dot={{ r: 2 }}
