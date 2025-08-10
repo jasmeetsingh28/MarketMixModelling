@@ -4,196 +4,158 @@ import numpy as np
 from datetime import datetime
 import os
 
-class MeridianModel:
-    """
-    Simplified Meridian-like MMM model for marketing analytics.
-    Implements response curves, adstock effects, and budget optimization.
-    """
-    
-    def __init__(self, config):
-        self.config = config
-        self.channel_performance = {}
-        self.adstock_params = {}
-        self.response_curves = {}
-        self.model = None
-        
-    def _build_model(self, data: pd.DataFrame):
-        """
-        Build the Meridian model structure with real data analysis.
-        """
-        print(f"Building Meridian model structure with config: {self.config}")
-        
-        # Analyze channel performance
-        self.channel_performance = data.groupby('platform').agg({
-            'cost': 'sum',
-            'sales': 'sum',
-            'impressions': 'sum',
-            'clicks': 'sum'
-        }).to_dict('index')
-        
-        # Calculate ROI and efficiency metrics for each channel
-        for channel in self.channel_performance:
-            metrics = self.channel_performance[channel]
-            metrics['roi'] = metrics['sales'] / metrics['cost'] if metrics['cost'] > 0 else 0
-            metrics['ctr'] = metrics['clicks'] / metrics['impressions'] if metrics['impressions'] > 0 else 0
-            metrics['conversion_rate'] = metrics['sales'] / metrics['clicks'] if metrics['clicks'] > 0 else 0
-        
-        print("Model structure built with real performance data.")
+# Meridian + TFP imports (make sure meridian is installed from GitHub)
+from meridian import constants
+from meridian.data import load
+from meridian.model import model
+from meridian.model import spec
+from meridian.model import prior_distribution
+import tensorflow_probability as tfp
 
-    def _fit_model(self, data: pd.DataFrame):
-        """
-        Fit the Meridian model with historical data.
-        """
-        print("Fitting Meridian model with historical data...")
-        
-        # Simulate adstock parameters for each channel
-        channels = data['platform'].unique()
-        for channel in channels:
-            channel_data = data[data['platform'] == channel]
-            
-            # Calculate basic adstock parameters (simplified)
-            self.adstock_params[channel] = {
-                'decay_rate': np.random.uniform(0.3, 0.8),  # Decay rate
-                'saturation_point': channel_data['cost'].quantile(0.8),  # Saturation point
-                'efficiency': channel_data['sales'].sum() / channel_data['cost'].sum() if channel_data['cost'].sum() > 0 else 1
-            }
-            
-            # Generate response curve for this channel
-            self._generate_response_curve(channel, channel_data)
-        
-        self.model = {
-            'fitted': True,
-            'channels': channels,
-            'data_period': (data['week'].min(), data['week'].max()),
-            'total_observations': len(data)
-        }
-        print("Meridian model fitting complete.")
-        
-    def _generate_response_curve(self, channel: str, channel_data: pd.DataFrame):
-        """
-        Generate response curve for a channel based on historical data.
-        """
-        # Calculate base metrics
-        total_cost = channel_data['cost'].sum()
-        total_sales = channel_data['sales'].sum()
-        avg_roi = total_sales / total_cost if total_cost > 0 else 2.4
-        
-        # Estimate saturation point from historical data
-        saturation_point = channel_data['cost'].quantile(0.8)
-        
-        # Generate response curve points
-        min_spend = channel_data['cost'].min() * 0.1
-        max_spend = saturation_point * 2.0
-        spend_points = np.linspace(min_spend, max_spend, 50)
-        
-        response_curve = []
-        for spend in spend_points:
-            # Apply diminishing returns model (similar to Meridian)
-            saturation_factor = 1 / (1 + (spend / saturation_point) ** 0.5)  # Diminishing returns
-            
-            # Calculate expected performance at this spend level
-            expected_sales = spend * avg_roi * saturation_factor
-            expected_conversions = spend * (total_sales / channel_data['clicks'].sum()) * saturation_factor if channel_data['clicks'].sum() > 0 else 0
-            
-            # Calculate efficiency metrics at this spend level
-            roi_at_spend = avg_roi * saturation_factor
-            cpa_at_spend = spend / expected_sales if expected_sales > 0 else 0
-            
-            response_curve.append({
-                'spend': round(float(spend), 2),
-                'revenue': round(float(expected_sales), 2),
-                'conversions': round(float(expected_conversions), 0),
-                'roi': round(float(roi_at_spend), 2),
-                'cpa': round(float(cpa_at_spend), 2),
-                'efficiency': round(float(saturation_factor), 3)
-            })
-        
-        self.response_curves[channel] = response_curve
+# ---------- CONFIG -------------
+INPUT_CSV = 'SRD_FINAL.csv'
+OUT_DIR = 'output'
+CLEANED_CSV = os.path.join(OUT_DIR, 'cleaned-mmm-data.csv')
+MODEL_DIR = os.path.join(OUT_DIR, 'model')
 
-    def predict(self, data: pd.DataFrame) -> pd.DataFrame:
-        """
-        Make predictions with the fitted Meridian model.
-        """
-        if not self.model:
-            raise RuntimeError("Model is not trained. Call train() first.")
+os.makedirs(OUT_DIR, exist_ok=True)
+os.makedirs(MODEL_DIR, exist_ok=True)
 
-        print("Making predictions with Meridian model.")
-        
-        predictions = []
-        for _, row in data.iterrows():
-            platform = row['platform']
-            cost = row['cost']
-            
-            if platform in self.adstock_params:
-                params = self.adstock_params[platform]
-                # Apply adstock transformation and saturation
-                adstock_cost = cost * (1 - params['decay_rate'])
-                saturated_cost = adstock_cost / (1 + adstock_cost / params['saturation_point'])
-                predicted_sales = saturated_cost * params['efficiency']
-            else:
-                predicted_sales = cost * 1.2  # Default prediction
-            
-            predictions.append({
-                'week': row['week'],
-                'platform': platform,
-                'predicted_sales': predicted_sales,
-                'actual_sales': row.get('sales', 0)
-            })
-        
-        return pd.DataFrame(predictions)
+# ----------- DATA PREP --------------
+print("Loading SRD_FINAL dataset...")
+df = pd.read_csv(INPUT_CSV)
 
-    def get_optimized_spend(self) -> dict:
-        """
-        Get optimized marketing spend based on channel efficiency and saturation.
-        """
-        if not self.model:
-            raise RuntimeError("Model is not trained. Call train() first.")
+# Parse week as datetime
+df['week'] = pd.to_datetime(df['week'], format='%d-%m-%Y')
+df['channel'] = df['channel'].str.strip().str.title()
 
-        print("Calculating optimized spend based on channel performance.")
-        
-        optimized_spend = {}
-        
-        # Calculate optimal allocation based on efficiency and saturation
-        for channel, params in self.adstock_params.items():
-            efficiency = params['efficiency']
-            saturation_point = params['saturation_point']
-            
-            # Optimal spend is typically around 70-80% of saturation point
-            optimal_spend = saturation_point * 0.75
-            optimized_spend[channel] = optimal_spend
-        
-        return optimized_spend
+channels = ['Digital', 'Paid Search', 'Paid Social', 'Programmatic']
 
-    def get_channel_contribution(self, data: pd.DataFrame) -> dict:
-        """
-        Calculate the contribution of each channel to total sales.
-        """
-        if not self.model:
-            raise RuntimeError("Model is not trained. Call train() first.")
-        
-        channel_contributions = {}
-        total_sales = data['sales'].sum()
-        
-        for channel in data['platform'].unique():
-            channel_data = data[data['platform'] == channel]
-            channel_sales = channel_data['sales'].sum()
-            contribution = (channel_sales / total_sales * 100) if total_sales > 0 else 0
-            
-            channel_contributions[channel] = {
-                'sales': channel_sales,
-                'contribution_percent': contribution,
-                'spend': channel_data['cost'].sum(),
-                'roi': channel_sales / channel_data['cost'].sum() if channel_data['cost'].sum() > 0 else 0,
-                'clicks': channel_data['clicks'].sum(),
-                'impressions': channel_data['impressions'].sum()
-            }
-        
-        return channel_contributions
-        
-    def get_response_curve(self, channel: str) -> list:
-        """
-        Get the response curve for a specific channel.
-        """
-        if channel in self.response_curves:
-            return self.response_curves[channel]
-        return [] 
+agg = df.groupby(['week', 'channel']).agg({
+    'cost': 'sum',
+    'impressions': 'sum',
+    'clicks': 'sum',
+    'sales': 'sum',
+    'is_promotional': 'max',
+    'is_adv': 'max'
+}).reset_index()
+
+spend_pivot = agg.pivot(index='week', columns='channel', values='cost').fillna(0)
+impression_pivot = agg.pivot(index='week', columns='channel', values='impressions').fillna(0)
+clicks_pivot = agg.pivot(index='week', columns='channel', values='clicks').fillna(0)
+
+weekly_sales_promos = df.groupby('week').agg({
+    'sales': 'sum',
+    'is_promotional': 'max'
+}).reset_index()
+
+final_df = weekly_sales_promos.merge(spend_pivot, left_on='week', right_index=True, how='left')
+final_df = final_df.merge(impression_pivot, left_on='week', right_index=True, how='left', suffixes=('', '_impressions'))
+final_df = final_df.merge(clicks_pivot, left_on='week', right_index=True, how='left', suffixes=('', '_clicks'))
+
+for ch in channels:
+    final_df.rename(columns={ch: f"{ch.lower().replace(' ', '_')}_spend"}, inplace=True)
+    final_df.rename(columns={f"{ch}_impressions": f"{ch.lower().replace(' ', '_')}_impressions"}, inplace=True)
+    final_df.rename(columns={f"{ch}_clicks": f"{ch.lower().replace(' ', '_')}_clicks"}, inplace=True)
+
+final_df['date_week'] = final_df['week'].dt.strftime('%Y-%m-%d')
+final_df['date_month'] = final_df['week'].dt.month
+final_df['date_quarter'] = final_df['week'].dt.quarter
+final_df['campaign_promotional'] = final_df['is_promotional'].astype(int)
+
+# Campaign_advertising: max of is_adv per week (regardless of channel)
+weekly_adv = df.groupby('week')['is_adv'].max().reset_index()
+final_df = final_df.merge(weekly_adv, on='week', how='left')
+final_df.rename(columns={'is_adv': 'campaign_advertising'}, inplace=True)
+
+# Filter for analysis date window
+start_date = pd.to_datetime('2022-04-10')
+final_df = final_df[final_df['week'] >= start_date].copy()
+final_df.sort_values('date_week', inplace=True)
+
+print("Data loaded and preprocessed. Sample:")
+print(final_df.head(3))
+
+# ----- SELECT VARIABLE CONTROLS DYNAMICALLY (auto drop nonvarying!) -------
+control_cols = ['date_month', 'date_quarter', 'campaign_promotional', 'campaign_advertising']
+varying_controls = [col for col in control_cols if final_df[col].nunique() > 1]
+print(f"Control variables used in the model: {varying_controls}")
+
+# ---- MEDIA/SPEND COLUMN LOGIC -----
+spend_cols = [f"{ch.lower().replace(' ', '_')}_spend" for ch in channels if f"{ch.lower().replace(' ', '_')}_spend" in final_df.columns]
+impression_cols = [f"{ch.lower().replace(' ', '_')}_impressions" for ch in channels if f"{ch.lower().replace(' ', '_')}_impressions" in final_df.columns]
+
+# Meridian mapping FIX: keys must be COL NAMES
+media_to_channel = {col: ch for ch, col in zip(channels, impression_cols)}
+media_spend_to_channel = {col: ch for ch, col in zip(channels, spend_cols)}
+
+print("media_to_channel mapping:", media_to_channel)
+print("media_spend_to_channel mapping:", media_spend_to_channel)
+
+# ----- SAVE CLEANED DATA -----
+cols_to_save = ['date_week', 'sales'] + varying_controls + spend_cols + impression_cols
+final_df[cols_to_save].to_csv(CLEANED_CSV, index=False)
+print(f"Cleaned data saved at: {CLEANED_CSV}")
+
+# ---------- MERIDIAN INPUT -------------
+coord_to_columns = load.CoordToColumns(
+    time='date_week',
+    controls=varying_controls,
+    kpi='sales',
+    media=impression_cols,
+    media_spend=spend_cols,
+    non_media_treatments=None
+)
+
+loader = load.CsvDataLoader(
+    csv_path=CLEANED_CSV,
+    kpi_type='revenue',
+    coord_to_columns=coord_to_columns,
+    media_to_channel=media_to_channel,
+    media_spend_to_channel=media_spend_to_channel
+)
+data = loader.load()
+
+# ---------- MODEL -------------
+roi_mu = 0.2
+roi_sigma = 0.9
+
+prior = prior_distribution.PriorDistribution(
+    roi_m=tfp.distributions.LogNormal(roi_mu, roi_sigma, name=constants.ROI_M)
+)
+
+model_spec = spec.ModelSpec(
+    prior=prior,
+    hill_before_adstock=False,
+    max_lag=3,
+    paid_media_prior_type='roi',
+    roi_calibration_period=None,
+    knots=4,
+    baseline_geo=None,
+    control_population_scaling_id=None
+)
+
+mmm_model = model.Meridian(input_data=data, model_spec=model_spec)
+print("Sampling prior...")
+mmm_model.sample_prior(2000)
+print("Sampling posterior (may take several minutes)...")
+mmm_model.sample_posterior(n_chains=8, n_adapt=2000, n_burnin=1000, n_keep=1000, seed=291)
+
+# ----------- SAVE MODEL -------------
+today_str = datetime.now().strftime('%Y%m%d')
+model_file_path = os.path.join(MODEL_DIR, f'meridian-model-{today_str}.pkl')
+model.save_mmm(mmm=mmm_model, file_path=model_file_path)
+print(f"Model saved to: {model_file_path}")
+
+# ------------- FINAL SUMMARY --------------
+print("\nData summary:")
+print(f"Date range: {final_df['date_week'].min()} to {final_df['date_week'].max()}")
+print(f"Total weeks: {final_df.shape[0]}")
+print(f"Total sales: {final_df['sales'].sum():,.2f}")
+print(f"Channels: {channels}")
+for ch in channels:
+    sp = final_df.get(f"{ch.lower().replace(' ', '_')}_spend", pd.Series([])).sum()
+    imp = final_df.get(f"{ch.lower().replace(' ', '_')}_impressions", pd.Series([])).sum()
+    print(f"  {ch}: Total Spend = {sp:,.2f}, Total Impressions = {imp:,.0f}")
+
+print("Done.")
