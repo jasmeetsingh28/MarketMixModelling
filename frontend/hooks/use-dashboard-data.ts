@@ -19,11 +19,31 @@ export function useDashboardData() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('http://localhost:5001/api/analytics/summary');
+        // Add cache-busting timestamp and proper headers
+        const timestamp = new Date().getTime();
+        const response = await fetch(`http://localhost:5001/api/analytics/summary?t=${timestamp}`, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-cache'
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
         const data = await response.json();
+        console.log('✅ Summary data fetched successfully:', data);
         setSummaryData(data);
       } catch (error) {
-        console.error('Failed to fetch summary data:', error);
+        console.error('❌ Failed to fetch summary data:', error);
+        console.error('Error details:', {
+          message: error.message,
+          name: error.name,
+          stack: error.stack
+        });
         // Fallback to mock data on error
         setSummaryData({
           totalSpend: 125000,
@@ -63,7 +83,12 @@ export function useConversionTrendData() {
       } catch (error) {
         console.error('Failed to fetch conversion trend data:', error);
         // Fallback to mock data
-        setData(Array.from({ length: 30 }, (_, i) => {
+        const mockData: {
+          date: string;
+          conversions: number;
+          conversionRate: number;
+          revenue: number;
+        }[] = Array.from({ length: 30 }, (_, i) => {
           const date = new Date();
           date.setDate(date.getDate() - (29 - i));
           return {
@@ -72,7 +97,8 @@ export function useConversionTrendData() {
             conversionRate: Math.random() * 0.05 + 0.02,
             revenue: Math.random() * 5000 + 2000,
           };
-        }));
+        });
+        setData(mockData);
       } finally {
         setIsLoading(false);
       }
@@ -129,11 +155,30 @@ export function useEfficiencyMetricsData() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('http://localhost:5001/api/analytics/efficiency-metrics');
+        const timestamp = new Date().getTime();
+        const response = await fetch(`http://localhost:5001/api/analytics/efficiency-metrics?t=${timestamp}`, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-cache'
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
         const result = await response.json();
+        console.log('✅ Efficiency metrics fetched successfully:', result.length, 'channels');
         setData(result);
       } catch (error) {
-        console.error('Failed to fetch efficiency metrics data:', error);
+        console.error('❌ Failed to fetch efficiency metrics data:', error);
+        console.error('Error details:', {
+          message: error.message,
+          name: error.name,
+          stack: error.stack
+        });
         setData([
           { channel: 'Facebook', cpc: 1.25, ctr: 0.034, conversionRate: 0.028, roi: 2.4 },
           { channel: 'Google Search', cpc: 1.80, ctr: 0.045, conversionRate: 0.035, roi: 2.4 },
@@ -163,11 +208,30 @@ export function useROIByChannelData() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('http://localhost:5001/api/analytics/roi-by-channel');
+        const timestamp = new Date().getTime();
+        const response = await fetch(`http://localhost:5001/api/analytics/roi-by-channel?t=${timestamp}`, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-cache'
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
         const result = await response.json();
+        console.log('✅ ROI by channel fetched successfully:', result.length, 'channels');
         setData(result);
       } catch (error) {
-        console.error('Failed to fetch ROI by channel data:', error);
+        console.error('❌ Failed to fetch ROI by channel data:', error);
+        console.error('Error details:', {
+          message: error.message,
+          name: error.name,
+          stack: error.stack
+        });
         setData([
           { channel: 'Facebook', roi: 2.4, spend: 35000, revenue: 84000 },
           { channel: 'Google Search', roi: 2.4, spend: 40000, revenue: 96000 },
@@ -231,11 +295,30 @@ export function useChannelDynamicsData(channel: string) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch(`http://localhost:5001/api/analytics/channel-dynamics/${channel}`);
+        const timestamp = new Date().getTime();
+        const response = await fetch(`http://localhost:5001/api/analytics/channel-dynamics/${channel}?t=${timestamp}`, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-cache'
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
         const result = await response.json();
+        console.log(`✅ Channel dynamics for ${channel} fetched successfully:`, result.length, 'points');
         setData(result);
       } catch (error) {
-        console.error('Failed to fetch channel dynamics data:', error);
+        console.error(`❌ Failed to fetch channel dynamics data for ${channel}:`, error);
+        console.error('Error details:', {
+          message: error.message,
+          name: error.name,
+          stack: error.stack
+        });
         setData(Array.from({ length: 30 }, (_, i) => {
           const date = new Date();
           date.setDate(date.getDate() - (29 - i));

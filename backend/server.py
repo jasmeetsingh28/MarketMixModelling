@@ -58,9 +58,9 @@ def startup_event():
     global meridian_model_instance, training_data_df
     logger.info("Server startup: Initializing data processor and loading/training Meridian model...")
     try:
-        # Initialize PostgreSQL data processor and load data
+        # Initialize data processor with CSV fallback and load data
         dp = DataProcessor()
-        training_data_df = dp._execute_query("SELECT * FROM marketing_data")
+        training_data_df = dp.get_marketing_data()
         logger.info(f"Loaded {len(training_data_df)} rows for training.")
         
         # Create config
