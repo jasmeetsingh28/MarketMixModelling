@@ -1,0 +1,55 @@
+# Google Cloud Build ignore file for source-based deployments
+.gcloudignore
+.git
+.gitignore
+.dockerignore
+Dockerfile*
+docker-compose.yml
+README.md
+*.md
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git
+.mypy_cache
+.pytest_cache
+.hypothesis
+
+# Frontend files not needed for backend deployment
+frontend/
+node_modules/
+package*.json
+*.lock
+
+# Development and test files
+tests/
+test_*
+*_test.py
+.pytest_cache/
+
+# Output and cache directories
+output/
+*.pkl
+.DS_Store
+.vscode/
+.idea/
+
+# Don't ignore the CSV data file needed for fallback
+!modelling/models/SRD_FINAL.csv
