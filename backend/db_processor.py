@@ -4,28 +4,52 @@ Handles database connections and raw data fetching.
 """
 
 import pandas as pd
-import psycopg2
 import logging
 import getpass
+import os
+
+# Make psycopg2 optional for cloud deployment
+try:
+    import psycopg2
+    PSYCOPG2_AVAILABLE = True
+except ImportError:
+    PSYCOPG2_AVAILABLE = False
+    psycopg2 = None
 
 logger = logging.getLogger(__name__)
 
 class DataProcessor:
     """Unified data processor for fetching raw data from PostgreSQL or CSV fallback."""
     
-    def __init__(self, fallback_csv_path: str = "modelling/models/SRD_FINAL.csv"):
+    def __init__(self, fallback_csv_path: str = None):
         """Initializes the database connection with CSV fallback."""
-        self.db_config = {
-            'host': 'localhost',
-            'database': 'marketing_analytics',
-            'user': getpass.getuser(),
-            'port': 5432
-        }
+        # Set default CSV path relative to project root
+        if fallback_csv_path is None:
+            # Try to find the project root
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            project_root = os.path.dirname(current_dir)  # Go up from backend/ to project root
+            fallback_csv_path = os.path.join(project_root, 'modelling', 'models', 'SRD_FINAL.csv')
+        
         self.fallback_csv_path = fallback_csv_path
-        self.use_database = self._test_connection()
+        
+        # Database config - only used if psycopg2 is available
+        self.db_config = {
+            'host': os.getenv('DB_HOST', 'localhost'),
+            'database': os.getenv('DB_NAME', 'marketing_analytics'),
+            'user': os.getenv('DB_USER', getpass.getuser()),
+            'port': int(os.getenv('DB_PORT', '5432'))
+        }
+        
+        # Only try database connection if psycopg2 is available and not in cloud mode
+        cloud_mode = os.getenv('CLOUD_MODE', 'false').lower() == 'true'
+        self.use_database = not cloud_mode and PSYCOPG2_AVAILABLE and self._test_connection()
     
     def _test_connection(self):
         """Tests the database connection and logs the row count. Returns True if successful, False if fallback needed."""
+        if not PSYCOPG2_AVAILABLE:
+            logger.info("psycopg2 not available, using CSV fallback")
+            return False
+            
         try:
             with psycopg2.connect(**self.db_config) as conn:
                 with conn.cursor() as cursor:
@@ -39,6 +63,9 @@ class DataProcessor:
     
     def _execute_query(self, query: str, params: tuple = None) -> pd.DataFrame:
         """Executes a SQL query and returns the result as a pandas DataFrame."""
+        if not PSYCOPG2_AVAILABLE:
+            raise RuntimeError("psycopg2 not available for database queries")
+            
         with psycopg2.connect(**self.db_config) as conn:
             try:
                 return pd.read_sql_query(query, conn, params=params)

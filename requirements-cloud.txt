@@ -1,0 +1,15 @@
+# Cloud-optimized requirements for deployment without PostgreSQL
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pandas>=2.0.0
+numpy>=1.21.0
+scikit-learn>=1.0.0
+requests>=2.25.0
+python-multipart==0.0.6
+# PostgreSQL adapter - using binary version that doesn't require compilation
+psycopg2-binary==2.9.7
+# Meridian and TensorFlow - using specific versions that work well in cloud
+tensorflow>=2.15.0,<2.16.0
+tensorflow-probability>=0.23.0,<0.24.0
+# Try installing Meridian from PyPI first, fallback to source if needed
+google-meridian>=1.1.1
