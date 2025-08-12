@@ -1,0 +1,29 @@
+# This file contains the dependencies required for the Meridian MMM model.
+
+# Core data and numerical libraries
+pandas==2.1.4
+numpy==1.26.4
+scipy==1.11.4
+
+# Meridian library and its direct dependencies
+# Note: Meridian itself is installed from GitHub in the instructions.
+immutabledict==4.2.0
+natsort==7.1.1
+arviz==0.17.0
+altair==5.2.0
+xarray==2023.10.1
+
+# TensorFlow and related packages
+# These versions are specified to be compatible with the Meridian library.
+tensorflow==2.15.0
+tensorflow-probability==0.24.0
+tf-keras==2.15.0
+
+# Other utilities
+h5py==3.10.0
+joblib==1.3.2
+cloudpickle==3.0.0
+gast==0.5.4
+dm-tree==0.1.8
+h5netcdf==1.3.0
+xarray-einstats==0.7.0

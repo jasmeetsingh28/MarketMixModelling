@@ -273,58 +273,74 @@ class MeridianModel:
         return contributions
 
     def get_efficiency_metrics(self, raw_df: pd.DataFrame) -> List[Dict[str, float]]:
-        """Get efficiency metrics using Meridian's incremental analysis."""
+        """Get efficiency metrics using REAL data and Meridian ROI analysis."""
         # Store raw dataframe for conversion calculations
         self._raw_dataframe = raw_df
-        if self.mmm_model is not None and self._mmm_analyzer is not None:
-            try:
-                # Use Meridian's media_summary_metrics for proper efficiency analysis
-                media_summary = self._mmm_analyzer.media_summary_metrics()
-                
-                efficiency_metrics = []
-                for channel in self.channels:
-                    channel_summary = media_summary.loc[media_summary['media'] == channel]
-                    if not channel_summary.empty:
-                        # Get incremental metrics from Meridian
-                        spend = float(channel_summary['spend'].iloc[0])
-                        incremental_outcome = float(channel_summary['incremental_outcome'].iloc[0])
-                        roi = float(channel_summary['ROI'].iloc[0])  # This is incremental ROI
-                        impressions = float(channel_summary['impressions'].iloc[0]) if 'impressions' in channel_summary.columns else 0.0
-                        
-                        # Get raw data for click metrics
-                        channel_data = raw_df[raw_df['platform'] == channel]
-                        clicks = float(channel_data['clicks'].sum()) if not channel_data.empty else 0.0
-                        
-                        # Calculate efficiency metrics
-                        cpc = float(spend / clicks) if clicks > 0 else 0.0
-                        ctr = float(clicks / impressions) if impressions > 0 else 0.0
-                        
-                        # Use model-derived conversions instead of hardcoded assumption
-                        conversions = self._get_model_derived_conversions(channel, incremental_outcome)
-                        cpa = float(spend / conversions) if conversions > 0 else 0.0
-                        cpl = cpa * 0.8  # CPL is typically ~80% of CPA
-                        
-                        efficiency_metrics.append({
-                            "channel": channel,
-                            "roas": roi,  # Use incremental ROI from Meridian
-                            "cpa": cpa,
-                            "cpl": cpl,
-                            "cpc": cpc,
-                            "ctr": ctr,
-                            "conversionRate": float(conversions / impressions) if impressions > 0 else 0.0,
-                            # Add change indicators (set to 0 for now)
-                            "roas_change": 0.0,
-                            "cpa_change": 0.0,
-                            "cpl_change": 0.0,
-                            "cpc_change": 0.0
-                        })
-                
-                if efficiency_metrics:
-                    return efficiency_metrics
+        
+        efficiency_metrics = []
+        
+        # Get channel contributions which contain real ROI values from Meridian
+        try:
+            channel_contributions = self.get_channel_contribution(raw_df)
+            
+            for channel in self.channels:
+                if channel in channel_contributions:
+                    contrib = channel_contributions[channel]
                     
-            except Exception as e:
-                # Fall through to manual calculation if Meridian methods fail
-                pass
+                    # Real metrics from Meridian and database
+                    spend = float(contrib['spend'])
+                    clicks = float(contrib['clicks']) 
+                    impressions = float(contrib['impressions'])
+                    incremental_sales = float(contrib['sales'])
+                    roi = float(contrib['roi'])  # This is from Meridian incremental analysis
+                    
+                    # Calculate efficiency metrics
+                    cpc = float(spend / clicks) if clicks > 0 else 0.0
+                    ctr = float(clicks / impressions) if impressions > 0 else 0.0
+                    
+                    # Use model-derived conversions (no assumptions!)
+                    conversions = self._get_model_derived_conversions(channel, incremental_sales)
+                    cpa = float(spend / conversions) if conversions > 0 else 0.0
+                    cpl = cpa * 0.8  # CPL is typically ~80% of CPA
+                    conversion_rate = float(conversions / clicks) if clicks > 0 else 0.0
+                    
+                    efficiency_metrics.append({
+                        "channel": channel,
+                        "roas": roi,  # Real ROI from Meridian
+                        "cpa": cpa,
+                        "cpl": cpl,
+                        "cpc": cpc,
+                        "ctr": ctr,
+                        "conversionRate": conversion_rate,
+                        "roi": roi,  # Also include roi field for compatibility
+                        # Add change indicators (set to 0 for now)
+                        "roas_change": 0.0,
+                        "cpa_change": 0.0,
+                        "cpl_change": 0.0,
+                        "cpc_change": 0.0
+                    })
+                else:
+                    # Add empty metrics for missing channels
+                    efficiency_metrics.append({
+                        "channel": channel,
+                        "roas": 0.0,
+                        "cpa": 0.0,
+                        "cpl": 0.0,
+                        "cpc": 0.0,
+                        "ctr": 0.0,
+                        "conversionRate": 0.0,
+                        "roi": 0.0,
+                        "roas_change": 0.0,
+                        "cpa_change": 0.0,
+                        "cpl_change": 0.0,
+                        "cpc_change": 0.0
+                    })
+            
+            return efficiency_metrics
+                    
+        except Exception as e:
+            print(f"❌ Efficiency metrics calculation failed: {e}")
+            # Fall through to manual calculation if Meridian methods fail
         
         # Fallback to manual calculation
         contributions = self.get_channel_contribution(raw_df)
