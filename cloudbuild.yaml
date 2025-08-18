@@ -43,6 +43,9 @@ steps:
     - '--allow-unauthenticated'
     - '--platform=managed'
 
+options:
+  logging: CLOUD_LOGGING_ONLY
+
 # This tells Cloud Build which images to store in Artifact Registry
 images:
   - 'asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA'
