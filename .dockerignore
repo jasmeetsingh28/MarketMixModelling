@@ -26,7 +26,6 @@ coverage.xml
 .DS_Store
 .vscode/
 .idea/
-output/
 *.pkl
 *.csv
 !modelling/models/SRD_FINAL.csv

@@ -21,16 +21,29 @@ logger = logging.getLogger(__name__)
 class DataProcessor:
     """Unified data processor for fetching raw data from PostgreSQL or CSV fallback."""
     
-    def __init__(self, fallback_csv_path: str = None):
+    def __init__(self, ): #fallback_csv_path: str = None):
         """Initializes the database connection with CSV fallback."""
+        self.use_database = False  # Set your desired default behavior
+        self.fallback_csv_path = '/app/modelling/models/SRD_FINAL.csv'
+        logger.info(f"DataProcessor initialized. Fallback CSV path set to: {self.fallback_csv_path}")
+
         # Set default CSV path relative to project root
-        if fallback_csv_path is None:
-            # Try to find the project root
-            current_dir = os.path.dirname(os.path.abspath(__file__))
-            project_root = os.path.dirname(current_dir)  # Go up from backend/ to project root
-            fallback_csv_path = os.path.join(project_root, 'modelling', 'models', 'SRD_FINAL.csv')
+
+        # if fallback_csv_path is None:
+        #     # Inside the container, the path is always relative to the /app workdir.
+        #     # self.fallback_csv_path = '/app/modelling/models/SRD_FINAL.csv'
+        #     # Define the default path first.
+        #     default_path = '/app/modelling/models/SRD_FINAL.csv'
+
+        #     # Use the provided path, OR use the default if the provided one is None.
+        #     self.fallback_csv_path = fallback_csv_path if fallback_csv_path is not None else default_path
+
+            # # Try to find the project root
+            # current_dir = os.path.dirname(os.path.abspath(__file__))
+            # project_root = os.path.dirname(current_dir)  # Go up from backend/ to project root
+            # fallback_csv_path = os.path.join(project_root, 'modelling', 'models', 'SRD_FINAL.csv')
         
-        self.fallback_csv_path = fallback_csv_path
+        # self.fallback_csv_path = fallback_csv_path
         
         # Database config - only used if psycopg2 is available
         self.db_config = {
@@ -81,7 +94,8 @@ class DataProcessor:
                 query = "SELECT * FROM marketing_data ORDER BY week"
                 return self._execute_query(query)
             except Exception as e:
-                logger.warning(f"Database query failed, falling back to CSV: {e}")
+                # logger.warning(f"Database query failed, falling back to CSV: {e}")
+                logger.info("Database use is disabled, proceeding to load from CSV.")
                 return self._load_from_csv()
         else:
             return self._load_from_csv()
@@ -89,6 +103,9 @@ class DataProcessor:
     def _load_from_csv(self) -> pd.DataFrame:
         """Load data from CSV file with proper preprocessing."""
         try:
+            logger.info(f"Attempting to load data from CSV: {self.fallback_csv_path}")
+            if self.fallback_csv_path is None:
+                raise ValueError("CSV path is None, cannot read file.")
             df = pd.read_csv(self.fallback_csv_path)
             logger.info(f"Loaded {len(df)} rows from CSV: {self.fallback_csv_path}")
             

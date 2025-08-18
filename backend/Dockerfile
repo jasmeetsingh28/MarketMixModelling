@@ -15,11 +15,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 # This is the key part for your monorepo structure
 COPY backend/ .
 COPY modelling/ ./modelling
+COPY output/ ./output
 
-# 6. Make port 8080 available to the world outside this container
-# Cloud Run expects the container to listen on the port defined by the PORT env var.
-# 8080 is the default.
-EXPOSE 8080
+ENV PYTHONPATH /app
+
+# 6. Expose the port the app runs on (Gunicorn will bind to this)
+EXPOSE 8000
 
 # 7. Define the command to run your app using gunicorn
-CMD gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 3600 -b 0.0.0.0:$PORT server:app
+# The command to run the application using Gunicorn
+# This is more robust for production than running Uvicorn directly.
+# The $PORT environment variable is automatically provided by Cloud Run.
+CMD gunicorn -w 2 -k uvicorn.workers.UvicornWorker -c gunicorn.conf.py --timeout 300 -b 0.0.0.0:$PORT server:app

@@ -1007,13 +1007,14 @@ class MeridianModel:
             .replace(" ", "_")
         )
 
-    def save_model(self, model_dir: str = "output/model") -> str:
+    def save_model(self, model_dir: str = "/app/output/model") -> str:
         """Save the trained Meridian model to disk."""
         if self.mmm_model is None:
             raise ValueError("No model to save. Train the model first.")
         
         # Create directory if it doesn't exist
-        os.makedirs(model_dir, exist_ok=True)
+        if not os.path.exists(model_dir):
+            os.makedirs(model_dir, exist_ok=True)
         
         # Generate filename with timestamp
         today_str = datetime.now().strftime('%Y%m%d-%H%M%S')
@@ -1072,9 +1073,10 @@ class MeridianModel:
             return False
 
     @classmethod
-    def find_latest_model(cls, model_dir: str = "output/model") -> Optional[str]:
+    def find_latest_model(cls, model_dir: str = "/app/output/model") -> Optional[str]:
         """Find the most recent saved model file."""
         if not os.path.exists(model_dir):
+            os.makedirs(model_dir, exist_ok=True)
             return None
         
         model_files = [f for f in os.listdir(model_dir) if f.startswith('meridian-model-') and f.endswith('.pkl')]
