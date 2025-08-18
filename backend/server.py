@@ -9,7 +9,7 @@ import sys
 from typing import Dict, List, Optional, Any
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query, Depends
+from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -18,11 +18,15 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # --- Path Setup ---
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# # psycopg2-binary>=2.9.7
+# from db_processor import DataProcessor
+# # Import MeridianModel directly from the modelling package directory
+# sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'modelling', 'models'))
+# from meridian_model import MeridianModel
+
 from db_processor import DataProcessor
-# Import MeridianModel directly from the modelling package directory
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'modelling', 'models'))
-from meridian_model import MeridianModel
+from modelling.models.meridian_model import MeridianModel
 
 # --- Pydantic Models ---
 class OptimizationRequest(BaseModel):
@@ -50,58 +54,76 @@ meridian_model_instance: Optional[MeridianModel] = None
 training_data_df: Optional[pd.DataFrame] = None
 
 # --- Application Lifecycle Events ---
-@app.on_event("startup")
-def startup_event():
-    """
-    On startup, try to load a saved model first, otherwise train a new one.
-    """
-    global meridian_model_instance, training_data_df
-    logger.info("Server startup: Initializing data processor and loading/training Meridian model...")
-    try:
-        # Initialize data processor with CSV fallback and load data
-        dp = DataProcessor()
-        training_data_df = dp.get_marketing_data()
-        logger.info(f"Loaded {len(training_data_df)} rows for training.")
+# @app.on_event("startup")
+# def startup_event():
+#     """
+#     On startup, try to load a saved model first, otherwise train a new one.
+#     """
+#     global meridian_model_instance, training_data_df
+#     logger.info("Server startup: Initializing data processor and loading/training Meridian model...")
+#     try:
+#         # Initialize data processor with CSV fallback and load data
+#         dp = DataProcessor()
+#         training_data_df = dp.get_marketing_data()
+#         logger.info(f"Loaded {len(training_data_df)} rows for training.")
         
-        # Create config
-        config = {
-            "model_type": "meridian",
-            "channels": list(training_data_df['platform'].unique()),
-            "date_range": (str(training_data_df['week'].min()), str(training_data_df['week'].max())),
-            "target_metric": "sales"
-        }
+#         # Create config
+#         config = {
+#             "model_type": "meridian",
+#             "channels": list(training_data_df['platform'].unique()),
+#             "date_range": (str(training_data_df['week'].min()), str(training_data_df['week'].max())),
+#             "target_metric": "sales"
+#         }
         
-        # Try to load existing model first
-        meridian_model_instance = MeridianModel(config)
-        latest_model_path = MeridianModel.find_latest_model()
+#         # Try to load existing model first
+#         meridian_model_instance = MeridianModel(config)
+#         latest_model_path = MeridianModel.find_latest_model()
         
-        if latest_model_path and meridian_model_instance.load_model(latest_model_path):
-            logger.info(f"Loaded existing Meridian model from: {latest_model_path}")
-        else:
-            # No saved model found, train a new one
-            logger.info("No saved model found. Training new Meridian model...")
-            meridian_model_instance._build_model(training_data_df)
-            meridian_model_instance._fit_model(training_data_df)
+#         if latest_model_path and meridian_model_instance.load_model(latest_model_path):
+#             logger.info(f"Loaded existing Meridian model from: {latest_model_path}")
+#         else:
+#             # No saved model found, train a new one
+#             logger.info("No saved model found. Training new Meridian model...")
+#             meridian_model_instance._build_model(training_data_df)
+#             meridian_model_instance._fit_model(training_data_df)
             
-            # Save the trained model
-            model_path = meridian_model_instance.save_model()
-            logger.info(f"Meridian model trained and saved to: {model_path}")
+#             # Save the trained model
+#             model_path = meridian_model_instance.save_model()
+#             logger.info(f"Meridian model trained and saved to: {model_path}")
         
-    except Exception as e:
-        logger.error(f"FATAL: Could not load/train model during startup. Error: {e}", exc_info=True)
-        meridian_model_instance = None
+#     except Exception as e:
+#         logger.error(f"FATAL: Could not load/train model during startup. Error: {e}", exc_info=True)
+#         meridian_model_instance = None
 
 # --- Dependency Injection ---
-def get_meridian_model() -> MeridianModel:
+def get_meridian_model(request: Request) -> MeridianModel:
     """
     FastAPI dependency to get the trained Meridian model instance.
     """
+    # Use getattr for a safe way to access the attribute
+    meridian_model_instance = getattr(request.app.state, 'meridian_model_instance', None)
+
     if meridian_model_instance is None:
         raise HTTPException(
             status_code=503,
             detail="The Meridian model is not available. The server may be in a degraded state."
         )
     return meridian_model_instance
+
+def get_training_data(request: Request) -> pd.DataFrame:
+    """
+    FastAPI dependency to get the loaded training data DataFrame.
+    """
+    # Use getattr for a safe way to access the attribute
+    training_data_df = getattr(request.app.state, 'training_data_df', None)
+
+    # Check if the DataFrame is missing or empty
+    if training_data_df is None or training_data_df.empty:
+        raise HTTPException(
+            status_code=503,
+            detail="Training data is not available. The server may be in a degraded state."
+        )
+    return training_data_df
 
 # --- API Endpoints ---
 @app.get("/api/health")
@@ -370,7 +392,7 @@ async def test_response_curve_data(model: MeridianModel = Depends(get_meridian_m
         return {"error": str(e)}
 
 @app.get("/api/debug/test-media-summary-data")
-async def test_media_summary_data(model: MeridianModel = Depends(get_meridian_model)):
+async def test_media_summary_data(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Test endpoint to extract MediaSummary data directly"""
     if model is None:
         return {"error": "Model not available"}
@@ -428,7 +450,7 @@ async def test_media_summary_data(model: MeridianModel = Depends(get_meridian_mo
         return {"error": str(e)}
 
 @app.get("/api/debug/analyze-conversion-data")
-async def analyze_conversion_data():
+async def analyze_conversion_data(training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Analyze conversion rates from database data"""
     if training_data_df is None:
         return {"error": "Training data not available"}
@@ -478,7 +500,7 @@ async def analyze_conversion_data():
         return {"error": str(e)}
 
 @app.get("/api/debug/conversion-calculation-summary")
-async def conversion_calculation_summary(model: MeridianModel = Depends(get_meridian_model)):
+async def conversion_calculation_summary(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Final verification of conversion calculation methods"""
     if model is None or training_data_df is None:
         return {"error": "Model or data not available"}
@@ -550,7 +572,7 @@ async def conversion_calculation_summary(model: MeridianModel = Depends(get_meri
 
 
 @app.post("/api/model/retrain")
-async def retrain_model():
+async def retrain_model(training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Manually retrain the Meridian model and save it."""
     global meridian_model_instance
     try:
@@ -584,7 +606,7 @@ async def retrain_model():
         return {"error": f"Failed to retrain model: {str(e)}"}
 
 @app.get("/api/analytics/summary")
-async def get_analytics_summary(model: MeridianModel = Depends(get_meridian_model)):
+async def get_analytics_summary(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Provides a high-level summary of marketing analytics from the model."""
     contributions = model.get_channel_contribution(training_data_df)
     total_spend = sum(c['spend'] for c in contributions.values())
@@ -607,7 +629,7 @@ async def get_analytics_summary(model: MeridianModel = Depends(get_meridian_mode
     }
 
 @app.get("/api/analytics/roi-by-channel")
-async def get_roi_by_channel(model: MeridianModel = Depends(get_meridian_model)):
+async def get_roi_by_channel(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Calculates the Return on Investment (ROI) for each channel using the model."""
     contributions = model.get_channel_contribution(training_data_df)
     return [
@@ -621,12 +643,12 @@ async def get_roi_by_channel(model: MeridianModel = Depends(get_meridian_model))
     ]
 
 @app.get("/api/analytics/efficiency-metrics")
-async def get_efficiency_metrics(model: MeridianModel = Depends(get_meridian_model)):
+async def get_efficiency_metrics(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Returns key efficiency metrics using Meridian's incremental analysis."""
     return model.get_efficiency_metrics(training_data_df)
 
 @app.get("/api/analytics/conversion-trend")
-async def get_conversion_trend(model: MeridianModel = Depends(get_meridian_model)):
+async def get_conversion_trend(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Shows the trend of conversions over a specified period."""
     weekly_data = training_data_df.groupby('week').agg({
         'clicks': 'sum',
@@ -646,7 +668,7 @@ async def get_conversion_trend(model: MeridianModel = Depends(get_meridian_model
     ]
 
 @app.get("/api/analytics/spend-per-channel")
-async def get_spend_per_channel(model: MeridianModel = Depends(get_meridian_model)):
+async def get_spend_per_channel(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Breaks down marketing spend by channel."""
     weekly_data = training_data_df.groupby(['week', 'platform']).agg({
         'cost': 'sum'
@@ -674,7 +696,7 @@ async def get_adstock_data(channel: str, model: MeridianModel = Depends(get_meri
 
 
 @app.get("/api/analytics/channel-dynamics/{channel}")
-async def get_channel_dynamics(channel: str, model: MeridianModel = Depends(get_meridian_model)):
+async def get_channel_dynamics(channel: str, model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Provides detailed performance metrics for a specific channel over time."""
     channel_mapping = {
         'facebook': 'Facebook',
@@ -728,7 +750,7 @@ async def get_channel_dynamics(channel: str, model: MeridianModel = Depends(get_
     return curve_data
 
 @app.get("/api/analytics/spend-contribution")
-async def get_spend_contribution(model: MeridianModel = Depends(get_meridian_model)):
+async def get_spend_contribution(model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Analyzes the contribution of each channel's spend to the total sales."""
     contributions = model.get_channel_contribution(training_data_df)
     total_sales = sum(c['sales'] for c in contributions.values())
@@ -747,7 +769,7 @@ async def get_spend_contribution(model: MeridianModel = Depends(get_meridian_mod
     ]
 
 @app.post("/api/optimization/run")
-async def run_optimization(request: OptimizationRequest, model: MeridianModel = Depends(get_meridian_model)):
+async def run_optimization(request: OptimizationRequest, model: MeridianModel = Depends(get_meridian_model), training_data_df: pd.DataFrame = Depends(get_training_data)):
     """Runs a budget optimization using the trained Meridian model."""
     logger.info(f"Running optimization with budget: ${request.budget}")
     
