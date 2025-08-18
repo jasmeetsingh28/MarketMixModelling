@@ -12,9 +12,9 @@ if ! command -v gcloud &> /dev/null; then
 fi
 
 # Set project variables
-PROJECT_ID=${1:-"your-project-id"}
-SERVICE_NAME=${2:-"uae-lev-mmm"}
-REGION=${3:-"us-central1"}
+PROJECT_ID=${1:-"uae-lev-mmm-acc"}
+SERVICE_NAME=${2:-"marketing-analytics-backend"}
+REGION=${3:-"asia-south1"}
 
 echo "📋 Deployment Configuration:"
 echo "  Project ID: $PROJECT_ID"
