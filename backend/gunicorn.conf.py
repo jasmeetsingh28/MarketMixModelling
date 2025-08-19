@@ -1,5 +1,10 @@
 import os
+import sys
+
+# This allows Gunicorn to find the 'server' module.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from server import app
+
 from modelling.models.meridian_model import MeridianModel
 from db_processor import DataProcessor
 from modelling.data_sources.gcs_connector import GCSConnector
