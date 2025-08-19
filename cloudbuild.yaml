@@ -2,19 +2,14 @@ steps:
   #-----------------------------------------------------------------------------
   # BUILD & DEPLOY BACKEND (FastAPI)
   #-----------------------------------------------------------------------------
-- name: 'gcr.io/cloud-builders/docker'
+- name: 'gcr.io/kaniko-project/executor:latest' # Use Kaniko instead of Docker
   id: 'Build Backend Image'
   args:
-    - 'build'
-    - '-t'
-    - 'asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA'
-    - '.' # The '.' means the build context is the root of the repository
-    - '-f'
-    - 'backend/Dockerfile' # We explicitly point to the Dockerfile
-
-- name: 'gcr.io/cloud-builders/docker'
-  id: 'Push Backend Image'
-  args: ['push', 'asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA']
+    - '--destination=asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA'
+    - '--context=.'
+    - '--dockerfile=backend/Dockerfile'
+    - '--cache=true'
+    - '--cache-ttl=24h' # How long to keep cache layers
 
 - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
   id: 'Deploy Backend to Cloud Run'
