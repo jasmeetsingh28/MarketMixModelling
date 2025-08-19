@@ -1,0 +1,12 @@
+# In cloudbuild-train.yaml
+steps:
+- name: 'python:3.11'
+  id: 'Train and Save Model'
+  entrypoint: 'bash'
+  args:
+  - '-c'
+  - |
+    pip install -r backend/requirements.txt
+    python modelling/pipeline/training.py
+
+serviceAccount: 'projects/uae-lev-mmm-acc/serviceAccounts/cloud-build-deployer@uae-lev-mmm-acc.iam.gserviceaccount.com'
