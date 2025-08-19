@@ -25,7 +25,7 @@ RUN pip install --no-cache /wheels/*
 COPY backend/ ./backend
 COPY modelling/ ./modelling
 COPY config/ ./config
-COPY config.yaml
+COPY config.yaml .
 
 # Set the python path so imports work correctly
 ENV PYTHONPATH /app
