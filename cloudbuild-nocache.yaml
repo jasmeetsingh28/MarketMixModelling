@@ -1,0 +1,53 @@
+steps:
+  #-----------------------------------------------------------------------------
+  # BUILD & DEPLOY BACKEND (FastAPI)
+  #-----------------------------------------------------------------------------
+- name: 'gcr.io/cloud-builders/docker'
+  id: 'Build Backend Image'
+  args:
+    - 'build'
+    - '-t'
+    - 'asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA'
+    - '.' # The '.' means the build context is the root of the repository
+    - '-f'
+    - 'backend/Dockerfile' # We explicitly point to the Dockerfile
+
+- name: 'gcr.io/cloud-builders/docker'
+  id: 'Push Backend Image'
+  args: ['push', 'asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA']
+
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  id: 'Deploy Backend to Cloud Run'
+  entrypoint: gcloud
+  args:
+    - 'run'
+    - 'deploy'
+    - 'marketing-analytics-backend' # Name of your backend service
+    - '--image=asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA'
+    - '--region=asia-south1'
+    - '--platform=managed'
+    - '--service-account=cloud-build-deployer@${PROJECT_ID}.iam.gserviceaccount.com'
+    - '--set-env-vars=GOOGLE_CLOUD_PROJECT=${PROJECT_ID}'
+    
+
+  #-----------------------------------------------------------------------------
+  # BUILD & DEPLOY FRONTEND (Next.js)
+  #-----------------------------------------------------------------------------
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  id: 'Deploy Frontend to Cloud Run'
+  entrypoint: gcloud
+  args:
+    - 'run'
+    - 'deploy'
+    - 'marketing-analytics-frontend' # Name of your frontend service
+    - '--source=./frontend' # The --source flag uses Buildpacks automatically!
+    - '--region=asia-south1'
+    - '--allow-unauthenticated'
+    - '--platform=managed'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+# This tells Cloud Build which images to store in Artifact Registry
+images:
+  - 'asia-south1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/marketing-analytics-backend:$COMMIT_SHA'
