@@ -1,6 +1,6 @@
 # 1. Use an official Python runtime as a parent image
 # Using a specific version is better for reproducibility
-FROM python:3.11-slim
+FROM python:3.11-slim AS builder
 
 # 2. Set the working directory in the container
 WORKDIR /app
@@ -28,7 +28,7 @@ COPY config/ ./config
 COPY config.yaml .
 
 # Set the python path so imports work correctly
-ENV PYTHONPATH /app
+ENV PYTHONPATH=/app
 
 # 6. Expose the port the app runs on (Gunicorn will bind to this)
 EXPOSE 8080
