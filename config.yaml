@@ -7,6 +7,10 @@ data_sources:
     # e.g., credentials_path: "/path/to/your/firebase-credentials.json"
     credentials_path: "mock/path/to/firebase-credentials.json"
     database_url: "https://your-project-id.firebaseio.com"
+  gcs:
+    project_id: "uae-lev-mmm-acc"
+    bucket_name: "uae-lev-mmm-acc-data-bucket"
+    file_path: "srd/SRD_FINAL.csv"
 
 # Model configurations
 models:
@@ -23,8 +27,13 @@ models:
     learning_rate: 0.01
     epochs: 100
 
+model_storage:
+  bucket_name: "uae-lev-mmm-acc-model"
+  prefix: "meridian"
+
 # Pipeline settings
 pipeline:
   # The model to use for the current run
   # Can be 'robyn' or 'meridian'
   selected_model: 'meridian' 
+  select_data_source: 'gcs'

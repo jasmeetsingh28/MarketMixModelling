@@ -5,6 +5,15 @@ class FirebaseConfig(BaseModel):
     credentials_path: str
     database_url: str
 
+class GCSConfig(BaseModel):
+    project_id: str
+    bucket_name: str
+    file_path: str
+
+class DataSources(BaseModel):
+    firebase: FirebaseConfig
+    gcs: GCSConfig
+
 class RobynHyperparameters(BaseModel):
     alpha: float
     gamma: float
@@ -22,10 +31,16 @@ class ModelsConfig(BaseModel):
     robyn: RobynConfig
     meridian: MeridianConfig
 
+class ModelStorageConfig(BaseModel):
+    bucket_name: str
+    file_path: str
+
 class PipelineConfig(BaseModel):
     selected_model: Literal['robyn', 'meridian']
+    selected_data_source: Literal['gcs', 'firestore']
 
 class AppConfig(BaseModel):
-    data_sources: Dict[str, FirebaseConfig]
+    data_sources: DataSources
     models: ModelsConfig
-    pipeline: PipelineConfig 
+    model_storage: ModelStorageConfig
+    pipeline: PipelineConfig

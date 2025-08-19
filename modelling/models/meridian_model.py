@@ -13,10 +13,12 @@ from meridian.data import data_frame_input_data_builder
 from meridian.analysis import analyzer
 from meridian.analysis import optimizer
 from meridian.analysis import summarizer
+from meridian.analysis import visualizer
 import tensorflow_probability as tfp
 import os
 from datetime import datetime
 import pickle
+from google.cloud import storage
 
 
 class MeridianModel:
@@ -1007,63 +1009,90 @@ class MeridianModel:
             .replace(" ", "_")
         )
 
-    def save_model(self, model_dir: str = "/app/output/model") -> str:
-        """Save the trained Meridian model to disk."""
+    def save_model(self, bucket_name: str, model_prefix: str = "meridian") -> str:
+        """Save the trained Meridian model to GCS bucket."""
+
         if self.mmm_model is None:
             raise ValueError("No model to save. Train the model first.")
         
-        # Create directory if it doesn't exist
-        if not os.path.exists(model_dir):
-            os.makedirs(model_dir, exist_ok=True)
+        storage_client = storage.Client()
+        bucket = storage_client.bucket(bucket_name)
+                
+        # Determine the next version
+        latest_version = MeridianModel.find_latest_model_version(bucket_name, model_prefix)
+        new_version = latest_version + 1
+        print(f"Saving new model as version: v{new_version}")
+
+        # 2. Define GCS paths for the new version
+        version_path = f"{model_prefix}/v{new_version}"
+        model_blob_name = f"{version_path}/meridian-model.pkl"
+        metadata_blob_name = f"{version_path}/meridian-metadata.pkl"
+
+        # 3. Save model and metadata to local temporary files
+        local_model_path = "/tmp/model.pkl"
+        local_metadata_path = "/tmp/metadata.pkl"
         
-        # Generate filename with timestamp
-        today_str = datetime.now().strftime('%Y%m%d-%H%M%S')
-        model_file_path = os.path.join(model_dir, f'meridian-model-{today_str}.pkl')
-        
-        # Use Meridian's built-in save function
-        model.save_mmm(mmm=self.mmm_model, file_path=model_file_path)
+        model.save_mmm(mmm=self.mmm_model, file_path=local_model_path)
         
         # Also save our model metadata
         metadata = {
             'channels': self.channels,
             'config': self.config,
             'adstock_params': self.adstock_params,
-            'timestamp': today_str
+            'timestamp': datetime.now().isoformat()
         }
-        metadata_path = os.path.join(model_dir, f'meridian-metadata-{today_str}.pkl')
-        with open(metadata_path, 'wb') as f:
+        with open(local_metadata_path, 'wb') as f:
             pickle.dump(metadata, f)
-        
-        return model_file_path
 
-    def load_model(self, model_file_path: str) -> bool:
-        """Load a trained Meridian model from disk."""
+        # Upload file to GCS Bucket
+        bucket.blob(model_blob_name).upload_from_filename(local_model_path)
+        bucket.blob(metadata_blob_name).upload_from_filename(local_metadata_path)
+        
+        full_gcs_path = f"gs://{bucket_name}/{model_blob_name}"
+        print(f"Model and metadata saved to: {full_gcs_path}")
+        return full_gcs_path
+    
+
+    def load_model(self, bucket_name: str, model_version_path: str) -> bool:
+        
+        """Load specific version of the model from GCS bucket"""
+        
         try:
-            if not os.path.exists(model_file_path):
+            storage_client = storage.Client()
+            bucket = storage_client.bucket(bucket_name)
+
+            model_blob = bucket.blob(f"{model_version_path}/meridian-model.pkl")
+            metadata_blob = bucket.blob(f"{model_version_path}/meridian-metadata.pkl")
+
+            if not model_blob.exists():
+                print(f"Model file not found at: {model_blob.name}")
                 return False
             
+            # Download to local temporary files
+            local_model_path = "/tmp/model.pkl"
+            local_metadata_path = "/tmp/metadata.pkl"
+            model_blob.download_to_filename(local_model_path)
+            
             # Load the Meridian model
-            self.mmm_model = model.load_mmm(model_file_path)
-            
-            # Try to load metadata
-            base_name = os.path.splitext(model_file_path)[0]
-            metadata_path = base_name.replace('meridian-model-', 'meridian-metadata-') + '.pkl'
-            
-            if os.path.exists(metadata_path):
-                with open(metadata_path, 'rb') as f:
+            self.mmm_model = model.load_mmm(local_model_path)
+
+            # Load metadata if it exists
+            if metadata_blob.exists():
+                metadata_blob.download_to_filename(local_metadata_path)
+                with open(local_metadata_path, 'rb') as f:
                     metadata = pickle.load(f)
                     self.channels = metadata.get('channels', [])
                     self.adstock_params = metadata.get('adstock_params', {})
                     # Don't overwrite config as it might have been updated
             
             # Initialize analysis tools if model loaded successfully
+            # Initialize analysis tools
             if self.mmm_model is not None:
                 self._mmm_summarizer = summarizer.Summarizer(self.mmm_model)
                 self._mmm_analyzer = analyzer.Analyzer(self.mmm_model)
-                
-                # Also initialize visualizer for media summaries
-                from meridian.analysis import visualizer
                 self._media_summary_viz = visualizer.MediaSummary(self.mmm_model)
+
+                print(f"Successfully loaded model from: gs://{bucket_name}/{model_version_path}")
         
                 return True
             
@@ -1071,21 +1100,29 @@ class MeridianModel:
         except Exception as e:
             print(f"Error loading model: {e}")
             return False
-
+        
     @classmethod
-    def find_latest_model(cls, model_dir: str = "/app/output/model") -> Optional[str]:
-        """Find the most recent saved model file."""
-        if not os.path.exists(model_dir):
-            os.makedirs(model_dir, exist_ok=True)
-            return None
+    def find_latest_model_version(cls, bucket_name: str, model_prefix: str) -> int:
+        """Finds the latest version number for a given model prefix in GCS."""
+        storage_client = storage.Client()
+        blobs = storage_client.list_blobs(bucket_name, prefix=f"{model_prefix}/v")
         
-        model_files = [f for f in os.listdir(model_dir) if f.startswith('meridian-model-') and f.endswith('.pkl')]
-        if not model_files:
-            return None
+        max_version = 0
+        for blob in blobs:
+            # Extract version number from paths like 'meridian/v1/meridian-model.pkl'
+            try:
+                # Split by '/' -> ['meridian', 'v1', 'meridian-model.pkl']
+                # Take second part -> 'v1'
+                # Strip 'v' -> '1'
+                # Convert to int -> 1
+                version_str = blob.name.split('/')[1]
+                version = int(version_str.replace('v', ''))
+                if version > max_version:
+                    max_version = version
+            except (ValueError, IndexError):
+                continue
         
-        # Sort by filename (which includes timestamp) to get latest
-        model_files.sort(reverse=True)
-        return os.path.join(model_dir, model_files[0])
+        return max_version
 
     @staticmethod
     def _normalize_channel_name(name: str) -> str:
