@@ -2,7 +2,7 @@ import os
 import sys
 from typing import Dict
 import pickle
-from data_sources import FirebaseConnector, GCSConnector
+# from data_sources import FirebaseConnector, GCSConnector
 from models import BaseModel, RobynModel, MeridianModel
 from config import config
 from google.cloud import storage
@@ -33,9 +33,17 @@ def get_data_connector():
     source_name = config.pipeline.selected_data_source
     print(f"Initializing '{source_name}' data source connector...")
 
+    # Safely get the specific config for the selected source
+    source_config = getattr(config.data_sources, source_name, None)
+
+    if source_config is None:
+        raise ValueError(f"Configuration for data source '{source_name}' not found.")
+
     if source_name == 'firebase':
+        from data_sources.firebase_connector import FirebaseConnector
         return FirebaseConnector(config.data_sources.firebase)
     elif source_name == 'gcs':
+        from data_sources.gcs_connector import GCSConnector
         return GCSConnector(config.data_sources.gcs)
     else:
         raise ValueError(f"Unknown data source: {source_name}")

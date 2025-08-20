@@ -1,9 +1,10 @@
 from pydantic import BaseModel
-from typing import Dict, Any, Literal
+from typing import Dict, Any, Literal, Optional
 
 class FirebaseConfig(BaseModel):
     credentials_path: str
     database_url: str
+    collection_name: str
 
 class GCSConfig(BaseModel):
     project_id: str
@@ -11,8 +12,8 @@ class GCSConfig(BaseModel):
     file_path: str
 
 class DataSources(BaseModel):
-    firebase: FirebaseConfig
-    gcs: GCSConfig
+    firebase: Optional[FirebaseConfig] = None
+    gcs: Optional[GCSConfig] = None
 
 class RobynHyperparameters(BaseModel):
     alpha: float
@@ -33,7 +34,7 @@ class ModelsConfig(BaseModel):
 
 class ModelStorageConfig(BaseModel):
     bucket_name: str
-    file_path: str
+    prefix: str
 
 class PipelineConfig(BaseModel):
     selected_model: Literal['robyn', 'meridian']

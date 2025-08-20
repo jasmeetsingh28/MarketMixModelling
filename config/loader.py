@@ -1,6 +1,7 @@
 import yaml
 import os
 from .schemas import AppConfig
+from pathlib import Path
 
 CONFIG_PATH = Path('/app/config.yaml')
 

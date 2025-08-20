@@ -1,21 +1,15 @@
 import os
 import sys
+import logging
 
 # This allows Gunicorn to find the 'server' module.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from server import app
 
-from modelling.models.meridian_model import MeridianModel
-from db_processor import DataProcessor
-from modelling.data_sources.gcs_connector import GCSConnector
-from config import config
-import logging
-
-# Basic Gunicorn settings
 bind = f"0.0.0.0:{os.getenv('PORT', '8080')}"
 workers = int(os.getenv('WORKERS', '2'))
 worker_class = "uvicorn.workers.UvicornWorker"
-timeout = 300
+timeout = 3600
 
 # --- One-Time Startup Logic ---
 def on_starting(server):
@@ -25,11 +19,28 @@ def on_starting(server):
     """
     logger = logging.getLogger(__name__)
     logger.setLevel(logging.INFO)
-    logger.info("Gunicorn master process starting: Initializing model...")
+
+    from config import config
+    from server import app
+    from modelling.models.meridian_model import MeridianModel
+
+    logger.info("Gunicorn master: Initializing shared resources...")
 
     try:
-        # 1. Initialize data processor and load data
-        connector = GCSConnector(config.data_sources.gcs)
+
+        logger.info("Loading SRD data...")
+        source_name = config.pipeline.selected_data_source
+
+        if source_name == 'gcs':
+            from modelling.data_sources.gcs_connector import GCSConnector
+            connector = GCSConnector(config.data_sources.gcs)
+        elif source_name == 'firebase':
+            from modelling.data_sources.firebase_connector import FirebaseConnector
+            connector = FirebaseConnector(config.data_sources.firebase)
+        else:
+            raise ValueError(f"Unknown data source in config: {source_name}")
+
+        # Initialize data processor and load data
         training_data_df = connector.get_data()
         # dp = DataProcessor()
         # training_data_df = dp.get_marketing_data()
