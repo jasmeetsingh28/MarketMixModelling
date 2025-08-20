@@ -7,6 +7,7 @@ data_sources:
     # e.g., credentials_path: "/path/to/your/firebase-credentials.json"
     credentials_path: "mock/path/to/firebase-credentials.json"
     database_url: "https://your-project-id.firebaseio.com"
+    collection_name: "marketing_data"
   gcs:
     project_id: "uae-lev-mmm-acc"
     bucket_name: "uae-lev-mmm-acc-data-bucket"
@@ -36,4 +37,4 @@ pipeline:
   # The model to use for the current run
   # Can be 'robyn' or 'meridian'
   selected_model: 'meridian' 
-  select_data_source: 'gcs'
+  selected_data_source: 'gcs'
