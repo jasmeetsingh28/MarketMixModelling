@@ -86,7 +86,7 @@ export default function OptimizerResults() {
               <CardContent className="pt-6">
                 <p className="text-sm text-muted-foreground">Expected Conversions</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-2xl font-semibold">{data?.metrics?.expectedConversions?.toLocaleString()}</p>
+                  <p className="text-2xl font-semibold">{data?.performanceMetrics?.expectedConversions?.toLocaleString()}</p>
                   {/* <Badge variant="outline" className="text-xs">
                     +{data?.metrics?.conversionLift}%
                   </Badge> */}
@@ -98,7 +98,7 @@ export default function OptimizerResults() {
               <CardContent className="pt-6">
                 <p className="text-sm text-muted-foreground">Expected ROI</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-2xl font-semibold">{data?.metrics?.expectedROI?.toFixed(1)}x</p>
+                  <p className="text-2xl font-semibold">{data?.performanceMetrics?.expectedROI?.toFixed(1)}x</p>
                   {/* <Badge variant="outline" className="text-xs">
                     +{data?.metrics?.roiLift}%
                   </Badge> */}
@@ -108,9 +108,9 @@ export default function OptimizerResults() {
             
             <Card>
               <CardContent className="pt-6">
-                <p className="text-sm text-muted-foreground">Expected CPA</p>
+                <p className="text-sm text-muted-foreground">Expected Revenue</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <p className="text-2xl font-semibold">${data?.metrics?.expectedCPA?.toFixed(2)}</p>
+                  <p className="text-2xl font-semibold">${data?.performanceMetrics?.expectedRevenue?.toLocaleString()}</p>
                   {/* <Badge variant="outline" className="text-xs">
                     -{data?.metrics?.cpaReduction}%
                   </Badge> */}
@@ -120,8 +120,8 @@ export default function OptimizerResults() {
             
             <Card>
               <CardContent className="pt-6">
-                <p className="text-sm text-muted-foreground">Optimized Budget</p>
-                <p className="text-2xl font-semibold mt-1">${data?.metrics?.optimizedBudget?.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">Total Budget</p>
+                <p className="text-2xl font-semibold mt-1">${data?.totalBudget?.toLocaleString()}</p>
               </CardContent>
             </Card>
           </div>

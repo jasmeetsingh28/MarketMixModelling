@@ -2,6 +2,79 @@
 
 import { useState, useEffect } from "react";
 
+// Types for efficiency metrics
+interface EfficiencyMetricsData {
+  channel: string;
+  roas: number;
+  cpa: number;
+  cpl: number;
+  cpc: number;
+  roas_change: number;
+  cpa_change: number;
+  cpl_change: number;
+  cpc_change: number;
+}
+
+// Types for conversion trend
+interface ConversionTrendData {
+  date: string;
+  conversions: number;
+  conversionRate: number;
+  revenue: number;
+}
+
+// Types for spend per channel
+interface SpendPerChannelData {
+  channel: string;
+  spend: number;
+  percentage: number;
+  revenue: number;
+}
+
+// Types for ROI by channel
+interface ROIByChannelData {
+  channel: string;
+  roi: number;
+  spend: number;
+  revenue: number;
+}
+
+// Types for spend contribution
+interface SpendContributionData {
+  channel: string;
+  spend: number;
+  percentage: number;
+  revenue: number;
+  conversions: number;
+  conversionShare: number;
+  spendShare: number;
+}
+
+// Types for channel dynamics
+interface ChannelDynamicsData {
+  date: string;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  cpa: number;
+  cpl: number;
+  cpc: number;
+  ctr: number;
+}
+
+// Types for adstock
+interface AdstockData {
+  x: number;
+  y: number;
+}
+
+interface AdstockParameters {
+  decayRate: number;
+  halfLife: number;
+  maxEffect: number;
+}
+
 // Main summary data hook
 export function useDashboardData() {
   const [summaryData, setSummaryData] = useState({
@@ -39,11 +112,13 @@ export function useDashboardData() {
         setSummaryData(data);
       } catch (error) {
         console.error('❌ Failed to fetch summary data:', error);
-        console.error('Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
+        if (error instanceof Error) {
+          console.error('Error details:', {
+            message: error.message,
+            name: error.name,
+            stack: error.stack
+          });
+        }
         // Fallback to mock data on error
         setSummaryData({
           totalSpend: 125000,
@@ -71,7 +146,7 @@ export function useDashboardData() {
 
 // Conversion trend data hook
 export function useConversionTrendData() {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<ConversionTrendData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -83,12 +158,7 @@ export function useConversionTrendData() {
       } catch (error) {
         console.error('Failed to fetch conversion trend data:', error);
         // Fallback to mock data
-        const mockData: {
-          date: string;
-          conversions: number;
-          conversionRate: number;
-          revenue: number;
-        }[] = Array.from({ length: 30 }, (_, i) => {
+        const mockData: ConversionTrendData[] = Array.from({ length: 30 }, (_, i) => {
           const date = new Date();
           date.setDate(date.getDate() - (29 - i));
           return {
@@ -115,7 +185,7 @@ export function useConversionTrendData() {
 
 // Spend per channel data hook
 export function useSpendPerChannelData() {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<SpendPerChannelData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -149,7 +219,7 @@ export function useSpendPerChannelData() {
 
 // Efficiency metrics data hook
 export function useEfficiencyMetricsData() {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<EfficiencyMetricsData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -174,17 +244,69 @@ export function useEfficiencyMetricsData() {
         setData(result);
       } catch (error) {
         console.error('❌ Failed to fetch efficiency metrics data:', error);
-        console.error('Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
+        if (error instanceof Error) {
+          console.error('Error details:', {
+            message: error.message,
+            name: error.name,
+            stack: error.stack
+          });
+        }
         setData([
-          { channel: 'Facebook', cpc: 1.25, ctr: 0.034, conversionRate: 0.028, roi: 2.4 },
-          { channel: 'Google Search', cpc: 1.80, ctr: 0.045, conversionRate: 0.035, roi: 2.4 },
-          { channel: 'Instagram', cpc: 1.15, ctr: 0.029, conversionRate: 0.025, roi: 2.4 },
-          { channel: 'LinkedIn', cpc: 2.50, ctr: 0.021, conversionRate: 0.018, roi: 2.4 },
-          { channel: 'Twitter', cpc: 0.95, ctr: 0.025, conversionRate: 0.022, roi: 2.4 },
+          { 
+            channel: 'Facebook', 
+            roas: 2.4, 
+            cpa: 25.50, 
+            cpl: 12.30, 
+            cpc: 1.25, 
+            roas_change: 5.2,
+            cpa_change: -3.1,
+            cpl_change: -2.5,
+            cpc_change: 1.8
+          },
+          { 
+            channel: 'Google Search', 
+            roas: 2.8, 
+            cpa: 22.80, 
+            cpl: 10.50, 
+            cpc: 1.80, 
+            roas_change: 7.3,
+            cpa_change: -5.2,
+            cpl_change: -4.1,
+            cpc_change: 2.1
+          },
+          { 
+            channel: 'Instagram', 
+            roas: 2.1, 
+            cpa: 28.90, 
+            cpl: 14.20, 
+            cpc: 1.15, 
+            roas_change: 3.8,
+            cpa_change: -1.9,
+            cpl_change: -1.2,
+            cpc_change: 0.9
+          },
+          { 
+            channel: 'LinkedIn', 
+            roas: 1.9, 
+            cpa: 35.60, 
+            cpl: 18.40, 
+            cpc: 2.50, 
+            roas_change: 2.1,
+            cpa_change: -0.8,
+            cpl_change: -0.5,
+            cpc_change: 3.2
+          },
+          { 
+            channel: 'Twitter', 
+            roas: 2.2, 
+            cpa: 26.80, 
+            cpl: 13.90, 
+            cpc: 0.95, 
+            roas_change: 4.5,
+            cpa_change: -2.3,
+            cpl_change: -1.8,
+            cpc_change: 0.7
+          },
         ]);
       } finally {
         setIsLoading(false);
@@ -202,7 +324,7 @@ export function useEfficiencyMetricsData() {
 
 // ROI by channel data hook
 export function useROIByChannelData() {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<ROIByChannelData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -227,11 +349,13 @@ export function useROIByChannelData() {
         setData(result);
       } catch (error) {
         console.error('❌ Failed to fetch ROI by channel data:', error);
-        console.error('Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
+        if (error instanceof Error) {
+          console.error('Error details:', {
+            message: error.message,
+            name: error.name,
+            stack: error.stack
+          });
+        }
         setData([
           { channel: 'Facebook', roi: 2.4, spend: 35000, revenue: 84000 },
           { channel: 'Google Search', roi: 2.4, spend: 40000, revenue: 96000 },
@@ -255,7 +379,7 @@ export function useROIByChannelData() {
 
 // Spend contribution data hook
 export function useSpendContributionData() {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<SpendContributionData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -289,7 +413,7 @@ export function useSpendContributionData() {
 
 // Channel dynamics data hook
 export function useChannelDynamicsData(channel: string) {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<ChannelDynamicsData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -314,11 +438,13 @@ export function useChannelDynamicsData(channel: string) {
         setData(result);
       } catch (error) {
         console.error(`❌ Failed to fetch channel dynamics data for ${channel}:`, error);
-        console.error('Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
+        if (error instanceof Error) {
+          console.error('Error details:', {
+            message: error.message,
+            name: error.name,
+            stack: error.stack
+          });
+        }
         setData(Array.from({ length: 30 }, (_, i) => {
           const date = new Date();
           date.setDate(date.getDate() - (29 - i));
@@ -350,8 +476,8 @@ export function useChannelDynamicsData(channel: string) {
 
 // Adstock data hook
 export function useAdstockData(channel: string) {
-  const [data, setData] = useState([]);
-  const [parameters, setParameters] = useState({ decay: 0.7, saturation: 0.8, efficiency: 2.4 });
+  const [data, setData] = useState<AdstockData[]>([]);
+  const [parameters, setParameters] = useState<AdstockParameters>({ decayRate: 0.7, halfLife: 0.8, maxEffect: 2.4 });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -364,7 +490,7 @@ export function useAdstockData(channel: string) {
       } catch (error) {
         console.error('Failed to fetch adstock data:', error);
         // Fallback to generated curve
-        const curve = Array.from({ length: 100 }, (_, i) => ({
+        const curve: AdstockData[] = Array.from({ length: 100 }, (_, i) => ({
           x: i,
           y: Math.max(0, 1 - Math.exp(-i * 0.05)) * Math.exp(-i * 0.01),
         }));

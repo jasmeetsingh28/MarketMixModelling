@@ -18,15 +18,12 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # --- Path Setup ---
-# sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# # psycopg2-binary>=2.9.7
-# from db_processor import DataProcessor
-# # Import MeridianModel directly from the modelling package directory
-# sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'modelling', 'models'))
-# from meridian_model import MeridianModel
-
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# psycopg2-binary>=2.9.7
 from db_processor import DataProcessor
-from modelling.models.meridian_model import MeridianModel
+# Import MeridianModel directly from the modelling package directory
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'modelling', 'models'))
+from meridian_model import MeridianModel
 
 # --- Pydantic Models ---
 class OptimizationRequest(BaseModel):

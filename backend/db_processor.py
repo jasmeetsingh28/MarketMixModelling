@@ -24,7 +24,12 @@ class DataProcessor:
     def __init__(self, ): #fallback_csv_path: str = None):
         """Initializes the database connection with CSV fallback."""
         self.use_database = False  # Set your desired default behavior
-        self.fallback_csv_path = '/app/modelling/models/SRD_FINAL.csv'
+        
+        # Set CSV path based on current directory
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(current_dir)  # Go up from backend/ to project root
+        self.fallback_csv_path = os.path.join(project_root, 'modelling', 'models', 'SRD_FINAL.csv')
+        
         logger.info(f"DataProcessor initialized. Fallback CSV path set to: {self.fallback_csv_path}")
 
         # Set default CSV path relative to project root
