@@ -1,0 +1,78 @@
+[project]
+name = "marketing-analytics-backend"
+description = """\
+The backend system of the marketing analytics app. \
+"""
+authors = ["Niket Doshi <niket@levent.ai>"]
+channels = ["conda-forge"]
+version = "0.1.0"
+platforms = ["linux-64", "osx-arm64"]
+
+# ===================================================================
+# Environments - Defines different configurations
+# ===================================================================
+
+[environments]
+# The default environment is used for production.
+default = []
+# The test environment includes the 'test' feature.
+test = ["test"]
+
+[dependencies]
+# Core environment from conda-forge for Linux
+python = ">=3.12,<3.13"
+pandas = ">=2.0.0"
+scikit-learn = ">=1.0.0"
+requests = ">=2.25.0"
+pyyaml = ">=6.0"
+
+[target.osx-arm64.dependencies]
+numpy = ">=1.21.0,<2.1.0"
+
+[target.linux-64.dependencies]
+numpy = "==2.0.2"
+
+[pypi-dependencies]
+# All PyPI packages for the application
+fastapi = "==0.104.1"
+uvicorn = { version = "==0.24.0", extras = ["standard"] }
+gunicorn = "==23.0.0"
+google-cloud-storage = ">=2.10.0"
+google-auth = ">=2.22.0"
+python-multipart = "==0.0.6"
+pydantic = ">=2.0"
+
+[target.linux-64.pypi-dependencies]
+tensorflow-cpu = ">=2.16"
+google-meridian = ">=1.1.6, <2"
+
+[target.osx-arm64.pypi-dependencies]
+google-meridian = ">=1.1.1"
+ipykernel = "*"
+
+[feature.test.pypi-dependencies]
+pytest = "*"
+pytest-mock = "*"
+google-cloud-storage = "*"
+
+# ===================================================================
+# Tasks - Commands to run in the project
+# ===================================================================
+[tasks]
+
+# Development server with hot-reload
+dev = "uvicorn server:app --host 0.0.0.0 --port 8080 --reload"
+# Production server using gunicorn
+start = "gunicorn -c gunicorn.conf.py server:app"
+
+# # To run tests: pixi run test
+# # This will automatically use the 'test' environment.
+# test = { cmd = "pytest -v", env = { PIXI_ENVIRONMENT = "test" } }
+
+# This 'test' task is an alias. It correctly activates the 'test' 
+# environment and then runs the 'pytest' task.
+# Usage: pixi run test
+test = "pixi run -e test pytest"
+
+# This is the actual command that runs the test suite. It's called by the 'test' alias.
+pytest = "PYTHONPATH=.. CONFIG_PATH=../config.yaml pytest -v"
