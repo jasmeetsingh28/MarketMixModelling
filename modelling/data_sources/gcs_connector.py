@@ -37,3 +37,22 @@ class GCSConnector(BaseConnector):
         except Exception as e:
             print(f"Failed to read CSV from GCS: {e}")
             raise
+
+    def download_blob_to_memory(self, source_blob_name: str) -> bytes:
+        """
+        Downloads a blob from the bucket into memory as bytes.
+        
+        Args:
+            source_blob_name (str): The path to the blob within the GCS bucket.
+
+        Returns:
+            bytes: The content of the blob.
+        """
+        if not self.client:
+            self.connect()
+        
+        bucket = self.client.bucket(self.config.bucket_name)
+        blob = bucket.blob(source_blob_name)
+        
+        print(f"Downloading blob: {source_blob_name} from bucket: {self.config.bucket_name}")
+        return blob.download_as_bytes()

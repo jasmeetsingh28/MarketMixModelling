@@ -71,11 +71,9 @@ def on_starting(server):
             logger.info(f"Found latest model version: v{latest_version}")
             model_version_path = f"{config.model_storage.prefix}/v{latest_version}"
             
-            model = MeridianModel(model_config)
-            loaded = model.load_model(
-                bucket_name=config.model_storage.bucket_name,
-                model_version_path=model_version_path
-            )
+            model = MeridianModel(model_config, connector)
+            
+            loaded = model.load_model(model_version_path=model_version_path)
             if loaded:
                 app.state.meridian_model_instance = model
             else:

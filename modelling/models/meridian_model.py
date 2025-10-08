@@ -1,36 +1,49 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-
+import io
 import numpy as np
 import pandas as pd
+import re
+import tempfile
 
 from meridian import constants
 from meridian.model import model
 from meridian.model import spec
 from meridian.model import prior_distribution
 from meridian.data import data_frame_input_data_builder
-from meridian.analysis import analyzer
-from meridian.analysis import optimizer
-from meridian.analysis import summarizer
-from meridian.analysis import visualizer
+from meridian.analysis import analyzer, optimizer, summarizer, visualizer
 import tensorflow_probability as tfp
 import os
 from datetime import datetime
 import pickle
 from google.cloud import storage
+from modelling.data_sources.gcs_connector import GCSConnector
+from google.api_core.exceptions import NotFound
 
 
 class MeridianModel:
     """
-    Meridian MMM wrapper that prepares inputs from a PostgreSQL-backed DataFrame,
-    builds and fits the Meridian model, and exposes helper methods for the API.
+    Meridian MMM wrapper that uses a GCSConnector to load artifacts and exposes
+    helper methods for the API.
 
     The server should only orchestrate requests; all analytics happen here.
     """
 
-    def __init__(self, config: Dict[str, Any]):
+    MODEL_FILE_NAME = "meridian-model.pkl"
+    METADATA_FILE_NAME = "meridian-metadata.pkl"
+
+    def __init__(self, config: Dict[str, Any], gcs_connector: GCSConnector, model_prefix: str):
+        """
+        Initializes the model wrapper with its configuration and a GCS connector.
+        
+        Args:
+            config (Dict[str, Any]): A dictionary containing model configuration.
+            gcs_connector (GCSConnector): An initialized GCS connector instance.
+        """
         self.config: Dict[str, Any] = config or {}
+        self.gcs_connector = gcs_connector
+        self.model_prefix = model_prefix
         self.channels: List[str] = []
         self._channel_to_slug: Dict[str, str] = {}
         self._spend_cols: List[str] = []
@@ -1052,77 +1065,157 @@ class MeridianModel:
         print(f"Model and metadata saved to: {full_gcs_path}")
         return full_gcs_path
     
-
-    def load_model(self, bucket_name: str, model_version_path: str) -> bool:
-        
-        """Load specific version of the model from GCS bucket"""
-        
+    @classmethod
+    def find_latest_model_version(cls, bucket_name: str, model_prefix: str) -> int:
+        """
+        Finds the latest version number for a model in GCS.
+        Versions are expected to be in directories like '.../v1/', '.../v2/', etc.
+        """
         try:
             storage_client = storage.Client()
-            bucket = storage_client.bucket(bucket_name)
-
-            model_blob = bucket.blob(f"{model_version_path}/meridian-model.pkl")
-            metadata_blob = bucket.blob(f"{model_version_path}/meridian-metadata.pkl")
-
-            if not model_blob.exists():
-                print(f"Model file not found at: {model_blob.name}")
-                return False
+            blobs = storage_client.list_blobs(bucket_name, prefix=f"{model_prefix}/v")
             
-            # Download to local temporary files
-            local_model_path = "/tmp/model.pkl"
-            local_metadata_path = "/tmp/metadata.pkl"
-            model_blob.download_to_filename(local_model_path)
+            versions = set()
+            version_regex = re.compile(rf"{re.escape(model_prefix)}/v(\d+)/")
             
-            # Load the Meridian model
-            self.mmm_model = model.load_mmm(local_model_path)
+            for blob in blobs:
+                match = version_regex.search(blob.name)
+                if match:
+                    versions.add(int(match.group(1)))
+            
+            return max(versions) if versions else 0
+        except Exception as e:
+            print(f"Could not determine latest model version from GCS: {e}")
+            return 0
+    
+    def load_model(self) -> bool:
+        """
+        Finds the latest version and loads the model and its metadata from GCS.
+        """
+        latest_version = self.find_latest_model_version(
+            bucket_name=self.gcs_connector.config.bucket_name,
+            model_prefix=self.model_prefix
+        )
 
-            # Load metadata if it exists
-            if metadata_blob.exists():
-                metadata_blob.download_to_filename(local_metadata_path)
-                with open(local_metadata_path, 'rb') as f:
-                    metadata = pickle.load(f)
-                    self.channels = metadata.get('channels', [])
-                    self.adstock_params = metadata.get('adstock_params', {})
-                    # Don't overwrite config as it might have been updated
+        if latest_version == 0:
+            print("No model versions found in GCS.")
+            return False
+
+        print(f"Found latest model version: v{latest_version}")
+        model_version_path = f"{self.model_prefix}/v{latest_version}"
+        
+        try:
+            model_blob_path = f"{model_version_path}/{self.MODEL_FILE_NAME}"
+            print(f"Attempting to load model from: {model_blob_path}")
+
+            model_bytes = self.gcs_connector.download_blob_to_memory(model_blob_path)
             
-            # Initialize analysis tools if model loaded successfully
-            # Initialize analysis tools
-            if self.mmm_model is not None:
+            # **FIX**: Use a temporary file, as model.load_mmm expects a file path.
+            with tempfile.NamedTemporaryFile(delete=True, suffix=".pkl") as temp_model_file:
+                temp_model_file.write(model_bytes)
+                temp_model_file.flush()  # Ensure all bytes are written to disk
+                self.mmm_model = model.load_mmm(temp_model_file.name)
+            
+            self._load_metadata(model_version_path)
+
+            if self.mmm_model:
                 self._mmm_summarizer = summarizer.Summarizer(self.mmm_model)
                 self._mmm_analyzer = analyzer.Analyzer(self.mmm_model)
-                self._media_summary_viz = visualizer.MediaSummary(self.mmm_model)
-
-                print(f"Successfully loaded model from: gs://{bucket_name}/{model_version_path}")
-        
+                print(f"Successfully loaded model from: {model_version_path}")
                 return True
             
             return False
-        except Exception as e:
-            print(f"Error loading model: {e}")
+        except NotFound:
+            print(f"Model file not found at: {model_blob_path}")
             return False
+        except Exception as e:
+            print(f"An unexpected error occurred while loading the model: {e}")
+            return False
+
+    def _load_metadata(self, model_version_path: str):
+        """Helper to load metadata from GCS."""
+        metadata_blob_path = f"{model_version_path}/{self.METADATA_FILE_NAME}"
+        try:
+            metadata_bytes = self.gcs_connector.download_blob_to_memory(metadata_blob_path)
+            metadata = pickle.load(io.BytesIO(metadata_bytes))
+            self.channels = metadata.get('channels', [])
+            self.adstock_params = metadata.get('adstock_params', {})
+            print(f"Successfully loaded metadata from: {metadata_blob_path}")
+        except NotFound:
+            print(f"Metadata file not found at: {metadata_blob_path}. Proceeding without it.")
+
+
+
+    # def load_model(self, bucket_name: str, model_version_path: str) -> bool:
         
-    @classmethod
-    def find_latest_model_version(cls, bucket_name: str, model_prefix: str) -> int:
-        """Finds the latest version number for a given model prefix in GCS."""
-        storage_client = storage.Client()
-        blobs = storage_client.list_blobs(bucket_name, prefix=f"{model_prefix}/v")
+    #     """Load specific version of the model from GCS bucket"""
         
-        max_version = 0
-        for blob in blobs:
-            # Extract version number from paths like 'meridian/v1/meridian-model.pkl'
-            try:
-                # Split by '/' -> ['meridian', 'v1', 'meridian-model.pkl']
-                # Take second part -> 'v1'
-                # Strip 'v' -> '1'
-                # Convert to int -> 1
-                version_str = blob.name.split('/')[1]
-                version = int(version_str.replace('v', ''))
-                if version > max_version:
-                    max_version = version
-            except (ValueError, IndexError):
-                continue
+    #     try:
+    #         storage_client = storage.Client()
+    #         bucket = storage_client.bucket(bucket_name)
+
+    #         model_blob = bucket.blob(f"{model_version_path}/meridian-model.pkl")
+    #         metadata_blob = bucket.blob(f"{model_version_path}/meridian-metadata.pkl")
+
+    #         if not model_blob.exists():
+    #             print(f"Model file not found at: {model_blob.name}")
+    #             return False
+            
+    #         # Download to local temporary files
+    #         local_model_path = "/tmp/model.pkl"
+    #         local_metadata_path = "/tmp/metadata.pkl"
+    #         model_blob.download_to_filename(local_model_path)
+            
+    #         # Load the Meridian model
+    #         self.mmm_model = model.load_mmm(local_model_path)
+
+    #         # Load metadata if it exists
+    #         if metadata_blob.exists():
+    #             metadata_blob.download_to_filename(local_metadata_path)
+    #             with open(local_metadata_path, 'rb') as f:
+    #                 metadata = pickle.load(f)
+    #                 self.channels = metadata.get('channels', [])
+    #                 self.adstock_params = metadata.get('adstock_params', {})
+    #                 # Don't overwrite config as it might have been updated
+            
+    #         # Initialize analysis tools if model loaded successfully
+    #         # Initialize analysis tools
+    #         if self.mmm_model is not None:
+    #             self._mmm_summarizer = summarizer.Summarizer(self.mmm_model)
+    #             self._mmm_analyzer = analyzer.Analyzer(self.mmm_model)
+    #             self._media_summary_viz = visualizer.MediaSummary(self.mmm_model)
+
+    #             print(f"Successfully loaded model from: gs://{bucket_name}/{model_version_path}")
         
-        return max_version
+    #             return True
+            
+    #         return False
+    #     except Exception as e:
+    #         print(f"Error loading model: {e}")
+    #         return False
+        
+    # @classmethod
+    # def find_latest_model_version(cls, bucket_name: str, model_prefix: str) -> int:
+    #     """Finds the latest version number for a given model prefix in GCS."""
+    #     storage_client = storage.Client()
+    #     blobs = storage_client.list_blobs(bucket_name, prefix=f"{model_prefix}/v")
+        
+    #     max_version = 0
+    #     for blob in blobs:
+    #         # Extract version number from paths like 'meridian/v1/meridian-model.pkl'
+    #         try:
+    #             # Split by '/' -> ['meridian', 'v1', 'meridian-model.pkl']
+    #             # Take second part -> 'v1'
+    #             # Strip 'v' -> '1'
+    #             # Convert to int -> 1
+    #             version_str = blob.name.split('/')[1]
+    #             version = int(version_str.replace('v', ''))
+    #             if version > max_version:
+    #                 max_version = version
+    #         except (ValueError, IndexError):
+    #             continue
+        
+    #     return max_version
 
     @staticmethod
     def _normalize_channel_name(name: str) -> str:
